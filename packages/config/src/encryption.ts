@@ -7,10 +7,11 @@ import { validateEnv, type AppEnvironment } from './env.schema';
 export const OPEN_ID_HASHER_TOKEN = 'OPEN_ID_HASHER';
 
 export interface EncryptionConfig {
+  enabled: boolean;
   keyVaultNamespace: string;
   masterKeyPath: string;
   openIdHmacSecret: string;
-  kmsProviders: {
+  kmsProviders?: {
     local: {
       key: Buffer;
     };
@@ -56,8 +57,19 @@ export function createKmsProviders(masterKeyPath: string) {
 
 export const encryptionConfig = registerAs<EncryptionConfig>('encryption', () => {
   const env = validateEnvFromProcess();
+  const disabled = env.MONGODB_FLE_DISABLED;
+
+  if (disabled) {
+    return {
+      enabled: false,
+      keyVaultNamespace: env.MONGODB_KEY_VAULT_NAMESPACE,
+      masterKeyPath: env.ENCRYPTION_KEY_PATH,
+      openIdHmacSecret: env.OPENID_HMAC_SECRET,
+    };
+  }
 
   return {
+    enabled: true,
     keyVaultNamespace: env.MONGODB_KEY_VAULT_NAMESPACE,
     masterKeyPath: env.ENCRYPTION_KEY_PATH,
     openIdHmacSecret: env.OPENID_HMAC_SECRET,

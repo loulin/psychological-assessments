@@ -1,5 +1,4 @@
-import type { InstrumentCode } from './config-loader';
-import { loadInstrumentConfig } from './config-loader';
+import { loadInstrumentConfig, type InstrumentCode } from './config-loader';
 import { scoreSAS } from './sas';
 import { scoreSCL90 } from './scl90';
 import { scoreSDS } from './sds';
@@ -8,6 +7,7 @@ import type { ScoreRequest, ScoreResult } from './types';
 export type { ScoreRequest, ScoreResult } from './types';
 export type { InstrumentCode } from './config-loader';
 export { scoreSAS, scoreSDS, scoreSCL90 };
+export { loadInstrumentConfig };
 
 export function scoreInstrument(code: InstrumentCode, request: ScoreRequest): ScoreResult {
   switch (code) {

@@ -4,5 +4,11 @@
     "outDir": "./dist/out-tsc"
   },
   "files": [],
-  "references": []
+  "references": [
+    { "path": "apps/api/tsconfig.app.json" },
+    { "path": "apps/web" },
+    { "path": "packages/config" },
+    { "path": "packages/scoring" },
+    { "path": "packages/ui" }
+  ]
 }

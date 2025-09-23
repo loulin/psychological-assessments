@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
-import { ConfigType } from '@nestjs/config';
+import type { ConfigType } from '@nestjs/config';
 import { PrismaClient } from '@prisma/client';
 import { MongoClient } from 'mongodb';
 import { encryptionConfig } from '@psych-assessments/config';
@@ -41,13 +41,6 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
     }
   }
 
-  async enableShutdownHooks(app: INestApplication) {
-    this.$on('beforeExit', async () => {
-      this.logger.log('Prisma beforeExit 钩子触发，关闭 Nest 应用');
-      await app.close();
-    });
-  }
-
   async getEncryptedClient(): Promise<MongoClient> {
     if (this.encryptedClient) {
       return this.encryptedClient;
@@ -58,11 +51,18 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       throw new Error('缺少 MONGODB_URI 环境变量，无法创建加密客户端');
     }
 
-    const autoEncryption = this.fieldEncryption.buildAutoEncryptionOptions();
-    this.encryptedClient = new MongoClient(uri, {
-      monitorCommands: false,
-      autoEncryption,
-    });
+    if (!this.fieldEncryption.isEnabled) {
+      this.logger.warn('字段级加密处于禁用状态，将返回未开启 FLE 的 MongoClient');
+      this.encryptedClient = new MongoClient(uri, {
+        monitorCommands: false,
+      });
+    } else {
+      const autoEncryption = this.fieldEncryption.buildAutoEncryptionOptions();
+      this.encryptedClient = new MongoClient(uri, {
+        monitorCommands: false,
+        autoEncryption,
+      });
+    }
 
     await this.encryptedClient.connect();
     return this.encryptedClient;

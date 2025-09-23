@@ -10,20 +10,24 @@ import { MetricsController } from './metrics.controller';
 const REQUEST_DURATION = 'api_request_duration_seconds';
 const REQUEST_TOTAL = 'api_request_total';
 
+const metricsProviders = [
+  makeHistogramProvider({
+    name: REQUEST_DURATION,
+    help: 'API request duration in seconds',
+    buckets: [0.05, 0.1, 0.2, 0.5, 1, 2],
+    labelNames: ['method', 'path', 'status'],
+  }),
+  makeCounterProvider({
+    name: REQUEST_TOTAL,
+    help: 'Total number of API requests',
+    labelNames: ['method', 'path'],
+  }),
+];
+
 @Module({
   imports: [ConfigModule, PrometheusModule.register()],
   controllers: [MetricsController],
-  providers: [
-    makeHistogramProvider({
-      name: REQUEST_DURATION,
-      help: 'API request duration in seconds',
-      buckets: [0.05, 0.1, 0.2, 0.5, 1, 2],
-    }),
-    makeCounterProvider({
-      name: REQUEST_TOTAL,
-      help: 'Total number of API requests',
-    }),
-  ],
-  exports: [PrometheusModule],
+  providers: metricsProviders,
+  exports: [PrometheusModule, ...metricsProviders],
 })
 export class MetricsModule {}

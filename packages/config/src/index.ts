@@ -1,4 +1,4 @@
-export { envSchema, validateEnv, type AppEnvironment } from '../env.schema';
+export { envSchema, validateEnv, type AppEnvironment } from './env.schema';
 export {
   encryptionConfig,
   loadMasterKey,
@@ -7,11 +7,11 @@ export {
   registerEncryptionProviders,
   OPEN_ID_HASHER_TOKEN,
   type EncryptionConfig,
-} from '../encryption';
+} from './encryption';
 export {
   DATA_RETENTION_DAYS,
   RETENTION_WINDOW_MS,
   getRetentionCutoff,
   isExpired,
   calculateDeletionWindow,
-} from '../retention';
+} from './retention';

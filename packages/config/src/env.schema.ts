@@ -8,6 +8,15 @@ export const envSchema = z.object({
   ENCRYPTION_KEY_PATH: z.string().min(1, 'ENCRYPTION_KEY_PATH is required'),
   MONGODB_KEY_VAULT_NAMESPACE: z.string().min(1, 'MONGODB_KEY_VAULT_NAMESPACE is required'),
   OPENID_HMAC_SECRET: z.string().min(32, 'OPENID_HMAC_SECRET must be at least 32 characters'),
+  MONGODB_FLE_DISABLED: z
+    .string()
+    .optional()
+    .transform((value) => {
+      if (!value) {
+        return false;
+      }
+      return ['1', 'true', 'yes', 'on'].includes(value.toLowerCase());
+    }),
   EXPORT_OPERATOR: z.string().min(1, 'EXPORT_OPERATOR is required'),
   API_PORT: z
     .string()
@@ -34,6 +43,7 @@ const pickEnv = (env: NodeJS.ProcessEnv) => ({
   ENCRYPTION_KEY_PATH: env.ENCRYPTION_KEY_PATH ?? '',
   MONGODB_KEY_VAULT_NAMESPACE: env.MONGODB_KEY_VAULT_NAMESPACE ?? '',
   OPENID_HMAC_SECRET: env.OPENID_HMAC_SECRET ?? '',
+  MONGODB_FLE_DISABLED: env.MONGODB_FLE_DISABLED,
   EXPORT_OPERATOR: env.EXPORT_OPERATOR ?? '',
   API_PORT: env.API_PORT ?? '4000',
   WEB_PORT: env.WEB_PORT ?? '3000',

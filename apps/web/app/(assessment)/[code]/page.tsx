@@ -1,7 +1,10 @@
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
-import { loadInstrumentConfig } from '@psych-assessments/scoring/src/config-loader';
-import { listInstrumentMetadata, type InstrumentCode } from '@psych-assessments/scoring';
+import {
+  loadInstrumentConfig,
+  listInstrumentMetadata,
+  type InstrumentCode,
+} from '@psych-assessments/scoring';
 import { AssessmentForm } from '../../../components/AssessmentForm';
 
 const SUPPORTED_CODES = ['SAS', 'SDS', 'SCL90'] as const;

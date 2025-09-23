@@ -20,10 +20,15 @@
     "sourceMap": true,
     "baseUrl": ".",
     "paths": {
+      "@psych-assessments/web": ["apps/web"],
       "@psych-assessments/web/*": ["apps/web/*"],
+      "@psych-assessments/api": ["apps/api"],
       "@psych-assessments/api/*": ["apps/api/*"],
+      "@psych-assessments/scoring": ["packages/scoring/src/index.ts"],
       "@psych-assessments/scoring/*": ["packages/scoring/src/*"],
+      "@psych-assessments/ui": ["packages/ui/src/index.ts"],
       "@psych-assessments/ui/*": ["packages/ui/src/*"],
+      "@psych-assessments/config": ["packages/config/src/index.ts"],
       "@psych-assessments/config/*": ["packages/config/src/*"]
     },
     "types": ["node"]
