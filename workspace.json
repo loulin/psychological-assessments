@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "projects": {
+    "web": "apps/web",
+    "api": "apps/api",
+    "scoring": "packages/scoring",
+    "ui": "packages/ui",
+    "config": "packages/config"
+  }
+}

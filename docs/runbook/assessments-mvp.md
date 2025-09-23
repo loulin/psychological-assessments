@@ -1,0 +1,70 @@
+# 运维手册：微信心理量表测评平台 MVP
+
+## 1. 系统组件
+- **Next.js 前端**：用户在微信内访问的 H5 量表页（默认端口 5003）。
+- **NestJS API**：承载授权、量表查询、提交与审计逻辑（默认端口 5002）。
+- **MongoDB**：存储参与者档案、提交记录、评分结果与审计日志（默认端口 27020，启用字段级加密）。
+- **定时任务**：`CleanupExpiredDataJob` 每日清理超过 30 天的数据并记录审计。
+- **导出脚本**：`scripts/export_submissions.ts` 可按时间段导出评分结果。
+
+## 2. 启动与部署
+### Docker 本地运行
+```bash
+docker compose up -d
+```
+- 前端：http://localhost:5003
+- API：http://localhost:5002
+- MongoDB：mongodb://root:example@localhost:27020/?authSource=admin
+
+首次启动前可执行 `pnpm install` 以减少容器内安装时间。生产部署建议分别构建前后端产物，并使用云端 MongoDB 或托管 Atlas。
+
+## 3. 环境变量
+关键变量集中在 `.env.example`：
+- `WECHAT_APP_ID` / `WECHAT_APP_SECRET`：微信公众平台配置。
+- `MONGODB_URI` 与 `ENCRYPTION_KEY_PATH`：数据库连接与 FLE 主密钥。
+- `OPENID_HMAC_SECRET`：生成 OpenID hash 的 HMAC 密钥。
+- `EXPORT_OPERATOR`：导出/清理审计使用的操作员标识。
+- `SESSION_COOKIE_SECRET`：前端会话加密。
+- `NEXT_PUBLIC_*`：前端公开配置信息（API 地址、危机热线等）。
+
+## 4. 例行操作
+### 4.1 导出 30 天内的评分结果
+```bash
+pnpm tsx scripts/export_submissions.ts \
+  --start "2025-09-01T00:00:00Z" \
+  --end "2025-09-30T23:59:59Z" \
+  --format both \
+  --output-dir ./exports
+```
+- `--dry-run` 可预览记录数量与时间范围。
+- 成功执行会在 `export_audit_logs` 中写入审计条目，并输出 CSV/JSON。
+
+### 4.2 清理过期数据
+- 自动任务每日 01:00 运行，如需手动触发可执行：
+```bash
+pnpm nx start api   # 确保 API 与定时任务运行
+```
+- 日志中会输出删除的提交/评分数量，并写入 `export_audit_logs`，`notes` 标记为 `RETENTION_PURGE`。
+
+### 4.3 监控与日志
+- 结构化事件日志（consent/score/retention）通过 `EventsLogger` 输出，可接入集中式日志系统。
+- Prometheus 指标暴露在 `/metrics`：主要包括请求时延、请求次数。
+
+## 5. 故障排查
+| 场景 | 处理步骤 |
+| ---- | -------- |
+| 前端提示“授权失败” | 检查 `/api/wechat/callback` 是否配置正确的重定向域名；验证 `WECHAT_*` 环境变量。 |
+| API 返回 409 | 用户已提交，确认是否需要重置提交记录或等待清理任务执行。 |
+| 导出脚本失败 | 核对 `MONGODB_URI`、`EXPORT_OPERATOR`、输出目录权限；查看脚本输出的 JSON 错误信息。 |
+| FLE 相关报错 | 检查 `keys/master-key.bin` 是否存在且长度 96 字节；确保服务具备读取权限。 |
+| Mongo 连接失败 | 确认数据库地址及认证信息，与容器网络配置是否一致。 |
+
+## 6. 安全与合规
+- 所有敏感字段均需通过 HTTPS 访问；生产部署必须配置 TLS。
+- 评分结果仅用于匿名分析，不在前端展示分数；若需人工复核，通过导出脚本下载并使用受控环境查看。
+- 30 天保留期严格执行，定期审查 `export_audit_logs` 确认清理流程正常。
+- 危机干预信息需每季度校验一次，确保热线可达；若地区政策调整，及时更新文案。
+
+## 7. 变更与发布
+- 合并前需通过 `pnpm nx lint`、`pnpm vitest run`、`pnpm playwright test`（可指定 Playwright 测试目录）等质量门槛。
+- 发布到生产前建议执行一次 `pnpm tsx scripts/export_submissions.ts --dry-run` 验证审计链路，并模拟导出/清理流程。

@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// MongoDB datasource uses the shared connection string from environment variables.
+datasource db {
+  provider = "mongodb"
+  url      = env("MONGODB_URI")
+}
+
+model ParticipantProfile {
+  id                 String   @id @default(auto()) @map("_id") @db.ObjectId
+  openid             Bytes
+  openidHash         String   @unique
+  anonymousCode      String
+  gender             String
+  age                Int
+  educationLevel     String?  @map("education_level")
+  maritalStatus      String?  @map("marital_status")
+  consentVersion     String   @map("consent_version")
+  consentedAt        DateTime @map("consented_at")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+  submission         AssessmentSubmission?
+}
+
+model AssessmentSubmission {
+  id                String    @id @default(auto()) @map("_id") @db.ObjectId
+  participantId     String    @unique @map("participant_id") @db.ObjectId
+  instrumentCode    String    @map("instrument_code")
+  instrumentVersion String    @map("instrument_version")
+  responses         Json
+  startedAt         DateTime? @map("started_at")
+  submittedAt       DateTime? @map("submitted_at")
+  deliveryChannel   String    @map("delivery_channel")
+  metadata          Json?
+  deletedAt         DateTime? @map("deleted_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  participant       ParticipantProfile @relation(fields: [participantId], references: [id])
+  scoreReport       ScoreReport?
+}
+
+model ScoreReport {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  submissionId     String   @unique @map("submission_id") @db.ObjectId
+  rawScore         Float    @map("raw_score")
+  standardScore    Float?   @map("standard_score")
+  dimensionScores  Json     @map("dimension_scores")
+  severityLevel    String?  @map("severity_level")
+  algorithmCode    String   @map("algorithm_code")
+  algorithmVersion String   @map("algorithm_version")
+  scoredAt         DateTime @map("scored_at")
+  scoredBy         String   @map("scored_by")
+  submission       AssessmentSubmission @relation(fields: [submissionId], references: [id])
+}
+
+model ExportAuditLog {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  executedAt   DateTime @map("executed_at")
+  executedBy   String   @map("executed_by")
+  rangeStart   DateTime @map("range_start")
+  rangeEnd     DateTime @map("range_end")
+  recordCount  Int      @map("record_count")
+  outputPaths  String[] @map("output_paths")
+  checksum     String
+  notes        String?
+  createdAt    DateTime @default(now()) @map("created_at")
+}
+
+model InstrumentCatalog {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  code        String   @unique
+  name        String
+  version     String
+  language    String?
+  items       Json
+  scoring     Json
+  references  String[]
+  updatedAt   DateTime @updatedAt @map("updated_at")
+}

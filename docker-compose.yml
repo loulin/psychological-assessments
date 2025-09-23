@@ -1,0 +1,58 @@
+services:
+  mongo:
+    image: mongo:6.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    ports:
+      - '27020:27017'
+    volumes:
+      - mongo-data:/data/db
+
+  api:
+    image: node:20
+    working_dir: /workspace
+    command: >-
+      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && pnpm nx serve api"
+    ports:
+      - '5002:4000'
+    environment:
+      NODE_ENV: development
+      API_PORT: 4000
+      MONGODB_URI: mongodb://root:example@mongo:27017/assessments?authSource=admin
+      EXPORT_OPERATOR: docker-operator
+      WECHAT_APP_ID: placeholder
+      WECHAT_APP_SECRET: placeholder
+      WECHAT_OAUTH_REDIRECT_URI: http://localhost:3000/api/wechat/callback
+      ENCRYPTION_KEY_PATH: ./keys/master-key.bin
+      MONGODB_KEY_VAULT_NAMESPACE: assessments.__keyVault
+      OPENID_HMAC_SECRET: example_openid_hmac_secret_example_openid_hmac_secret
+      SESSION_COOKIE_SECRET: example_session_cookie_secret_example
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_SUPPORT_EMAIL: support@example.com
+      NEXT_PUBLIC_CRISIS_HOTLINE: https://www.example.org/crisis
+    volumes:
+      - ./:/workspace
+    depends_on:
+      - mongo
+
+  web:
+    image: node:20
+    working_dir: /workspace
+    command: >-
+      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && pnpm nx serve web"
+    ports:
+      - '5003:3000'
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
+      NEXT_PUBLIC_SUPPORT_EMAIL: support@example.com
+      NEXT_PUBLIC_CRISIS_HOTLINE: https://www.example.org/crisis
+    volumes:
+      - ./:/workspace
+    depends_on:
+      - api
+
+volumes:
+  mongo-data: {}

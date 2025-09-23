@@ -1,0 +1,73 @@
+code: SAS
+name: Self-Rating Anxiety Scale
+version: CN-2020
+algorithmVersion: SAS_V1
+responseRange:
+  min: 1
+  max: 4
+items:
+  - Q1
+  - Q2
+  - Q3
+  - Q4
+  - Q5
+  - Q6
+  - Q7
+  - Q8
+  - Q9
+  - Q10
+  - Q11
+  - Q12
+  - Q13
+  - Q14
+  - Q15
+  - Q16
+  - Q17
+  - Q18
+  - Q19
+  - Q20
+reverseItems:
+  - Q5
+  - Q9
+  - Q13
+  - Q17
+  - Q19
+dimensions:
+  total:
+    type: sum
+    items:
+      - Q1
+      - Q2
+      - Q3
+      - Q4
+      - Q5
+      - Q6
+      - Q7
+      - Q8
+      - Q9
+      - Q10
+      - Q11
+      - Q12
+      - Q13
+      - Q14
+      - Q15
+      - Q16
+      - Q17
+      - Q18
+      - Q19
+      - Q20
+standardScore:
+  multiplier: 1.25
+  offset: 0
+severityBasis: standardScore
+severityBands:
+  - max: 49
+    level: normal
+  - min: 50
+    max: 59
+    level: mild
+  - min: 60
+    max: 69
+    level: moderate
+  - min: 70
+    level: severe

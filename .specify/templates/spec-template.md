@@ -10,19 +10,21 @@
 1. Parse user description from Input
    → If empty: ERROR "No feature description provided"
 2. Extract key concepts from description
-   → Identify: actors, actions, data, constraints
+   → Identify: actors, actions, data, constraints, instrument sources, participant safeguards
 3. For each unclear aspect:
    → Mark with [NEEDS CLARIFICATION: specific question]
 4. Fill User Scenarios & Testing section
    → If no clear user flow: ERROR "Cannot determine user scenarios"
 5. Generate Functional Requirements
-   → Each requirement must be testable
+   → Each requirement must be testable and map to a validated instrument or consent obligation
    → Mark ambiguous requirements
-6. Identify Key Entities (if data involved)
-7. Run Review Checklist
+6. Document Psychometric & Ethical Foundations section
+   → Capture citation, target population, consent plan, bias mitigation steps
+7. Identify Key Entities (if data involved)
+8. Run Review Checklist
    → If any [NEEDS CLARIFICATION]: WARN "Spec has uncertainties"
    → If implementation details found: ERROR "Remove tech details"
-8. Return: SUCCESS (spec ready for planning)
+9. Return: SUCCESS (spec ready for planning)
 ```
 
 ---
@@ -36,6 +38,7 @@
 - **Mandatory sections**: Must be completed for every feature
 - **Optional sections**: Include only when relevant to the feature
 - When a section doesn't apply, remove it entirely (don't leave as "N/A")
+- Align with Constitution v1.0.0: document validation evidence, privacy measures, accessibility, scoring transparency, and monitoring commitments.
 
 ### For AI Generation
 When creating this spec from a user prompt:
@@ -51,6 +54,14 @@ When creating this spec from a user prompt:
    - Security/compliance needs
 
 ---
+
+## Psychometric & Ethical Foundations *(mandatory)*
+
+- **Instrument Source & Version**: [validated tool citation, edition, publication year]
+- **Target Population & Context**: [intended demographics, inclusion/exclusion notes]
+- **Consent & Data Handling Plan**: [consent script, data classification, retention duration, deletion triggers]
+- **Bias & Risk Mitigation**: [anticipated biases, guardrails, crisis escalation path]
+- **Validation Strategy**: [planned reliability/validity measures, sample size assumptions]
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -68,15 +79,15 @@ When creating this spec from a user prompt:
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
-- **FR-001**: System MUST [specific capability, e.g., "allow users to create accounts"]
-- **FR-002**: System MUST [specific capability, e.g., "validate email addresses"]  
-- **FR-003**: Users MUST be able to [key interaction, e.g., "reset their password"]
-- **FR-004**: System MUST [data requirement, e.g., "persist user preferences"]
-- **FR-005**: System MUST [behavior, e.g., "log all security events"]
+- **FR-001**: System MUST deliver the [assessment name] items in the validated sequence.
+- **FR-002**: System MUST record explicit participant consent before the first scored item.
+- **FR-003**: System MUST capture responses with timestamp, locale, and delivery channel metadata.
+- **FR-004**: System MUST compute scale scores using the documented scoring engine and persist provenance details.
+- **FR-005**: System MUST surface crisis escalation messaging when high-risk thresholds are reached.
 
 *Example of marking unclear requirements:*
-- **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
-- **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
+- **FR-006**: System MUST share scores with clinicians via [NEEDS CLARIFICATION: channel not specified - PDF, FHIR, dashboard?]
+- **FR-007**: System MUST retain raw responses for [NEEDS CLARIFICATION: retention period not specified]
 
 ### Key Entities *(include if feature involves data)*
 - **[Entity 1]**: [What it represents, key attributes without implementation]
@@ -92,6 +103,7 @@ When creating this spec from a user prompt:
 - [ ] Focused on user value and business needs
 - [ ] Written for non-technical stakeholders
 - [ ] All mandatory sections completed
+- [ ] Psychometric & Ethical Foundations capture citations, consent, and validation plans
 
 ### Requirement Completeness
 - [ ] No [NEEDS CLARIFICATION] markers remain
@@ -110,6 +122,7 @@ When creating this spec from a user prompt:
 - [ ] Ambiguities marked
 - [ ] User scenarios defined
 - [ ] Requirements generated
+- [ ] Psychometric & Ethical Foundations documented
 - [ ] Entities identified
 - [ ] Review checklist passed
 

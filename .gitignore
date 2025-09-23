@@ -1,0 +1,33 @@
+
+# NX
+.nx/installation
+.nx/cache
+.nx/workspace-data
+
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+
+# Testing
+test-results/
+
+# Temporary files
+tmp/
+
+# Security - keys and sensitive config
+keys/
+.codex/
+
+# IDE
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+
+# Next.js build outputs
+.next/
+
+# Next.js development files
+.next-env.d.ts
+.next-env.d.ts.map

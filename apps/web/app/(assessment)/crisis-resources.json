@@ -1,0 +1,34 @@
+[
+  {
+    "name": "全国24小时心理援助热线",
+    "label": "热线",
+    "phone": "400-161-9995",
+    "description": "面向全国的即时心理支援，提供危机干预与情绪疏导",
+    "availability": "全年无休",
+    "url": "tel:4001619995"
+  },
+  {
+    "name": "北京心理危机干预中心",
+    "label": "热线",
+    "phone": "800-810-1117",
+    "description": "提供专业心理危机干预咨询，支持自杀预防",
+    "availability": "24小时",
+    "url": "tel:8008101117"
+  },
+  {
+    "name": "中国发展研究基金会 - 心理健康支持",
+    "label": "网站",
+    "phone": null,
+    "description": "整理常见心理困扰与资源，适合自助学习与家庭支持",
+    "availability": "在线",
+    "url": "https://www.cdrf.org.cn/mental-health"
+  },
+  {
+    "name": "紧急情况请拨打110或前往附近医院急诊",
+    "label": "紧急",
+    "phone": "110",
+    "description": "如出现自伤或伤人风险，请立即寻求公安或医疗帮助",
+    "availability": "紧急",
+    "url": "tel:110"
+  }
+]

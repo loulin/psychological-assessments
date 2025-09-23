@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "target": "ES2021",
+    "module": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ES2021"],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "declaration": false,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "moduleResolution": "Node16",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "useDefineForClassFields": true,
+    "sourceMap": true,
+    "baseUrl": ".",
+    "paths": {
+      "@psych-assessments/web/*": ["apps/web/*"],
+      "@psych-assessments/api/*": ["apps/api/*"],
+      "@psych-assessments/scoring/*": ["packages/scoring/src/*"],
+      "@psych-assessments/ui/*": ["packages/ui/src/*"],
+      "@psych-assessments/config/*": ["packages/config/src/*"]
+    },
+    "types": ["node"]
+  },
+  "exclude": ["node_modules", "tmp"]
+}

@@ -11,7 +11,8 @@
 2. Fill Technical Context (scan for NEEDS CLARIFICATION)
    → Detect Project Type from context (web=frontend+backend, mobile=app+api)
    → Set Structure Decision based on project type
-3. Fill the Constitution Check section based on the content of the constitution document.
+3. Fill the Constitution Check section using Constitution v1.0.0 safeguards.
+   → Capture evidence for instrument validation, data governance, accessibility, scoring traceability, and monitoring
 4. Evaluate Constitution Check section below
    → If violations exist: Document in Complexity Tracking
    → If no justification possible: ERROR "Simplify approach first"
@@ -47,7 +48,11 @@
 ## Constitution Check
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-[Gates determined based on constitution file]
+- **Validated Instruments First**: Cite instrument source, normative population, construct definitions, and planned validity analysis.
+- **Ethical Data Stewardship**: Document consent language, data classification, retention, deletion workflow, and encryption touchpoints.
+- **Participant Safety & Accessibility**: Record crisis escalation coverage, WCAG accommodations, and cultural/linguistic reviews.
+- **Transparent Scoring & Traceability**: Outline scoring modules, contract tests, and provenance metadata strategy.
+- **Continuous Validation & Quality Gates**: Specify test coverage plan, quantitative success metrics, and monitoring hooks.
 
 ## Project Structure
 
@@ -209,4 +214,4 @@ ios/ or android/
 - [ ] Complexity deviations documented
 
 ---
-*Based on Constitution v2.1.1 - See `/memory/constitution.md`*
+*Based on Constitution v1.0.0 - See `/memory/constitution.md`*

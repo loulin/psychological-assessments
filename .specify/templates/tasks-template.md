@@ -14,10 +14,11 @@
    → research.md: Extract decisions → setup tasks
 3. Generate tasks by category:
    → Setup: project init, dependencies, linting
-   → Tests: contract tests, integration tests
-   → Core: models, services, CLI commands
-   → Integration: DB, middleware, logging
-   → Polish: unit tests, performance, docs
+   → Compliance & Safeguards: consent UX, privacy controls, access reviews
+   → Tests: contract tests, integration tests, statistical validation harnesses
+   → Core: assessment models, scoring services, delivery channels
+   → Integration: data pipelines, observability, reporting sinks
+   → Monitoring & Polish: anomaly detection, documentation, performance
 4. Apply task rules:
    → Different files = mark [P] for parallel
    → Same file = sequential (no [P])
@@ -29,6 +30,8 @@
    → All contracts have tests?
    → All entities have models?
    → All endpoints implemented?
+   → Compliance & Safeguard tasks cover consent, privacy, accessibility, and bias mitigation?
+   → Monitoring tasks instrument scoring provenance and alerting?
 9. Return: SUCCESS (tasks ready for execution)
 ```
 
@@ -43,58 +46,61 @@
 - Paths shown below assume single project - adjust based on plan.md structure
 
 ## Phase 3.1: Setup
-- [ ] T001 Create project structure per implementation plan
-- [ ] T002 Initialize [language] project with [framework] dependencies
-- [ ] T003 [P] Configure linting and formatting tools
+- [ ] T001 Create assessment module skeleton per implementation plan (e.g., `src/assessments/new_assessment/`)
+- [ ] T002 Initialize runtime dependencies (statistical packages, compliance tooling, localization data)
+- [ ] T003 [P] Configure linting, formatting, and data validation tooling
+- [ ] T004 Establish secure environment variables and secrets handling for protected data
 
 ## Phase 3.2: Tests First (TDD) ⚠️ MUST COMPLETE BEFORE 3.3
 **CRITICAL: These tests MUST be written and MUST FAIL before ANY implementation**
-- [ ] T004 [P] Contract test POST /api/users in tests/contract/test_users_post.py
-- [ ] T005 [P] Contract test GET /api/users/{id} in tests/contract/test_users_get.py
-- [ ] T006 [P] Integration test user registration in tests/integration/test_registration.py
-- [ ] T007 [P] Integration test auth flow in tests/integration/test_auth.py
+- [ ] T005 [P] Contract test scoring request in `tests/contract/test_new_assessment_request.py`
+- [ ] T006 [P] Contract test scoring response in `tests/contract/test_new_assessment_response.py`
+- [ ] T007 [P] Integration test assessment delivery and scoring in `tests/integration/test_new_assessment_flow.py`
+- [ ] T008 [P] Validation harness for reliability metrics in `tests/validation/test_new_assessment_metrics.py`
+- [ ] T009 [P] Accessibility and consent regression test in `tests/accessibility/test_new_assessment_consent.py`
 
 ## Phase 3.3: Core Implementation (ONLY after tests are failing)
-- [ ] T008 [P] User model in src/models/user.py
-- [ ] T009 [P] UserService CRUD in src/services/user_service.py
-- [ ] T010 [P] CLI --create-user in src/cli/user_commands.py
-- [ ] T011 POST /api/users endpoint
-- [ ] T012 GET /api/users/{id} endpoint
-- [ ] T013 Input validation
-- [ ] T014 Error handling and logging
+- [ ] T010 [P] Define assessment schema in `src/assessments/new_assessment/schema.py`
+- [ ] T011 [P] Implement scoring engine in `src/assessments/new_assessment/scoring.py`
+- [ ] T012 [P] Build delivery interface (CLI/API) in `src/interfaces/new_assessment.py`
+- [ ] T013 Persist assessment results with provenance metadata in `src/data/new_assessment_repository.py`
+- [ ] T014 Implement input validation and error taxonomy in `src/assessments/new_assessment/validators.py`
 
-## Phase 3.4: Integration
-- [ ] T015 Connect UserService to DB
-- [ ] T016 Auth middleware
-- [ ] T017 Request/response logging
-- [ ] T018 CORS and security headers
+## Phase 3.4: Compliance, Integration & Monitoring
+- [ ] T015 Wire consent capture and signature storage in `src/compliance/consent.py`
+- [ ] T016 Configure encryption, access policies, and audit logging for sensitive responses
+- [ ] T017 Integrate anomaly detection for score outliers in `src/monitoring/anomalies.py`
+- [ ] T018 Publish structured events for scoring provenance to observability pipeline
+- [ ] T019 Localize participant messaging and accessibility assets
 
 ## Phase 3.5: Polish
-- [ ] T019 [P] Unit tests for validation in tests/unit/test_validation.py
-- [ ] T020 Performance tests (<200ms)
-- [ ] T021 [P] Update docs/api.md
-- [ ] T022 Remove duplication
-- [ ] T023 Run manual-testing.md
+- [ ] T020 [P] Unit tests for edge-case scoring in `tests/unit/test_new_assessment_edges.py`
+- [ ] T021 Performance tests meeting response-time SLOs
+- [ ] T022 [P] Update clinical operations guide in `docs/new_assessment.md`
+- [ ] T023 Red-team review of bias mitigation outcomes
+- [ ] T024 Execute manual QA script covering consent, accessibility, and reporting
 
 ## Dependencies
-- Tests (T004-T007) before implementation (T008-T014)
-- T008 blocks T009, T015
-- T016 blocks T018
-- Implementation before polish (T019-T023)
+- Tests (T005-T009) before implementation (T010-T014)
+- T010 blocks T011 and T013
+- T015 depends on T012
+- Compliance & monitoring (T015-T019) before polish (T020-T024)
 
 ## Parallel Example
 ```
-# Launch T004-T007 together:
-Task: "Contract test POST /api/users in tests/contract/test_users_post.py"
-Task: "Contract test GET /api/users/{id} in tests/contract/test_users_get.py"
-Task: "Integration test registration in tests/integration/test_registration.py"
-Task: "Integration test auth in tests/integration/test_auth.py"
+# Launch T005-T009 together:
+Task: "Contract test scoring request in tests/contract/test_new_assessment_request.py"
+Task: "Contract test scoring response in tests/contract/test_new_assessment_response.py"
+Task: "Integration test assessment delivery and scoring in tests/integration/test_new_assessment_flow.py"
+Task: "Validation harness for reliability metrics in tests/validation/test_new_assessment_metrics.py"
+Task: "Accessibility and consent regression test in tests/accessibility/test_new_assessment_consent.py"
 ```
 
 ## Notes
 - [P] tasks = different files, no dependencies
 - Verify tests fail before implementing
 - Commit after each task
+- Front-load consent, privacy, accessibility, and monitoring work before feature release
 - Avoid: vague tasks, same file conflicts
 
 ## Task Generation Rules
@@ -108,12 +114,16 @@ Task: "Integration test auth in tests/integration/test_auth.py"
    - Each entity → model creation task [P]
    - Relationships → service layer tasks
    
-3. **From User Stories**:
+3. **From Constitution Safeguards**:
+   - Consent, privacy, accessibility, and bias mitigation requirements → dedicated tasks before implementation
+   - Monitoring and anomaly detection expectations → observability tasks with named owners
+
+4. **From User Stories**:
    - Each story → integration test [P]
    - Quickstart scenarios → validation tasks
 
-4. **Ordering**:
-   - Setup → Tests → Models → Services → Endpoints → Polish
+5. **Ordering**:
+   - Setup → Compliance & Safeguards → Tests → Core Implementation → Integration → Monitoring & Polish
    - Dependencies block parallel execution
 
 ## Validation Checklist
@@ -122,6 +132,8 @@ Task: "Integration test auth in tests/integration/test_auth.py"
 - [ ] All contracts have corresponding tests
 - [ ] All entities have model tasks
 - [ ] All tests come before implementation
+- [ ] Compliance & safeguard tasks precede functional delivery
+- [ ] Monitoring and provenance tasks exist with clear owners
 - [ ] Parallel tasks truly independent
 - [ ] Each task specifies exact file path
 - [ ] No task modifies same file as another [P] task

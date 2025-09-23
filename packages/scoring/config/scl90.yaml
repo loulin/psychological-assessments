@@ -1,0 +1,233 @@
+code: SCL90
+name: Symptom Checklist-90
+version: CN-2015
+algorithmVersion: SCL90_V1
+responseRange:
+  min: 1
+  max: 5
+items:
+  - Q1
+  - Q2
+  - Q3
+  - Q4
+  - Q5
+  - Q6
+  - Q7
+  - Q8
+  - Q9
+  - Q10
+  - Q11
+  - Q12
+  - Q13
+  - Q14
+  - Q15
+  - Q16
+  - Q17
+  - Q18
+  - Q19
+  - Q20
+  - Q21
+  - Q22
+  - Q23
+  - Q24
+  - Q25
+  - Q26
+  - Q27
+  - Q28
+  - Q29
+  - Q30
+  - Q31
+  - Q32
+  - Q33
+  - Q34
+  - Q35
+  - Q36
+  - Q37
+  - Q38
+  - Q39
+  - Q40
+  - Q41
+  - Q42
+  - Q43
+  - Q44
+  - Q45
+  - Q46
+  - Q47
+  - Q48
+  - Q49
+  - Q50
+  - Q51
+  - Q52
+  - Q53
+  - Q54
+  - Q55
+  - Q56
+  - Q57
+  - Q58
+  - Q59
+  - Q60
+  - Q61
+  - Q62
+  - Q63
+  - Q64
+  - Q65
+  - Q66
+  - Q67
+  - Q68
+  - Q69
+  - Q70
+  - Q71
+  - Q72
+  - Q73
+  - Q74
+  - Q75
+  - Q76
+  - Q77
+  - Q78
+  - Q79
+  - Q80
+  - Q81
+  - Q82
+  - Q83
+  - Q84
+  - Q85
+  - Q86
+  - Q87
+  - Q88
+  - Q89
+  - Q90
+dimensions:
+  somatization:
+    type: mean
+    items:
+      - Q1
+      - Q4
+      - Q12
+      - Q27
+      - Q40
+      - Q42
+      - Q48
+      - Q49
+      - Q52
+      - Q53
+      - Q56
+      - Q58
+  obsessive_compulsive:
+    type: mean
+    items:
+      - Q3
+      - Q9
+      - Q10
+      - Q28
+      - Q38
+      - Q45
+      - Q46
+      - Q51
+      - Q55
+      - Q65
+  interpersonal_sensitivity:
+    type: mean
+    items:
+      - Q6
+      - Q21
+      - Q34
+      - Q36
+      - Q37
+      - Q41
+      - Q61
+      - Q69
+      - Q73
+  depression:
+    type: mean
+    items:
+      - Q5
+      - Q14
+      - Q15
+      - Q20
+      - Q22
+      - Q26
+      - Q29
+      - Q30
+      - Q31
+      - Q32
+      - Q54
+      - Q71
+      - Q79
+  anxiety:
+    type: mean
+    items:
+      - Q2
+      - Q17
+      - Q23
+      - Q33
+      - Q39
+      - Q57
+      - Q72
+      - Q78
+      - Q80
+      - Q86
+  hostility:
+    type: mean
+    items:
+      - Q11
+      - Q24
+      - Q63
+      - Q67
+      - Q74
+      - Q81
+  phobic_anxiety:
+    type: mean
+    items:
+      - Q13
+      - Q25
+      - Q47
+      - Q50
+      - Q70
+      - Q75
+      - Q82
+  paranoid_ideation:
+    type: mean
+    items:
+      - Q8
+      - Q18
+      - Q43
+      - Q68
+      - Q76
+      - Q83
+  psychoticism:
+    type: mean
+    items:
+      - Q7
+      - Q16
+      - Q35
+      - Q62
+      - Q77
+      - Q84
+      - Q85
+      - Q87
+      - Q88
+      - Q90
+  additional:
+    type: sum
+    items:
+      - Q19
+      - Q44
+      - Q52
+      - Q60
+      - Q64
+      - Q66
+      - Q89
+severityBasis: gsi
+severityBands:
+  - max: 1.5
+    level: normal
+  - min: 1.51
+    max: 2.5
+    level: mild
+  - min: 2.51
+    max: 3.5
+    level: moderate
+  - min: 3.51
+    level: severe
+metadata:
+  pstThreshold: 1
