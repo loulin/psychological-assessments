@@ -2,15 +2,19 @@ import { loadInstrumentConfig, type InstrumentCode } from './config-loader';
 import { scoreSAS } from './sas';
 import { scoreSCL90 } from './scl90';
 import { scoreSDS } from './sds';
+import { scoreMHC } from './mhc';
 import type { ScoreRequest, ScoreResult } from './types';
 
 export type { ScoreRequest, ScoreResult } from './types';
 export type { InstrumentCode } from './config-loader';
 export { scoreSAS, scoreSDS, scoreSCL90 };
+export { scoreMHC };
 export { loadInstrumentConfig };
 
 export function scoreInstrument(code: InstrumentCode, request: ScoreRequest): ScoreResult {
   switch (code) {
+    case 'MHC':
+      return scoreMHC(request);
     case 'SAS':
       return scoreSAS(request);
     case 'SDS':
@@ -44,5 +48,6 @@ export function getInstrumentMetadata(code: InstrumentCode): InstrumentMetadata 
 }
 
 export function listInstrumentMetadata(): InstrumentMetadata[] {
-  return ['SAS', 'SDS', 'SCL90'].map((code) => getInstrumentMetadata(code as InstrumentCode));
+  const codes: InstrumentCode[] = ['MHC', 'SAS', 'SDS', 'SCL90'];
+  return codes.map((code) => getInstrumentMetadata(code));
 }

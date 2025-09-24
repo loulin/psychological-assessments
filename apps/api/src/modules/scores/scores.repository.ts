@@ -6,7 +6,7 @@ import { PrismaService } from '../../database/prisma.service';
 
 const createScoreSchema = z.object({
   submissionId: z.string().min(1),
-  instrumentCode: z.enum(['SAS', 'SDS', 'SCL90']),
+  instrumentCode: z.enum(['SAS', 'SDS', 'SCL90', 'MHC']),
   instrumentVersion: z.string().min(1),
   algorithmVersion: z.string().min(1),
   rawScore: z.number(),

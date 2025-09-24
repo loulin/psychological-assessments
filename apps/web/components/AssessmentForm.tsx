@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   useAccessibilityPrefs,
@@ -11,6 +11,7 @@ import uiStyles from './ui.module.css';
 type Question = {
   id: string;
   label: string;
+  options?: number[];
 };
 
 type InstrumentDetails = {
@@ -18,7 +19,7 @@ type InstrumentDetails = {
   name: string;
   version: string;
   questions: Question[];
-  responseRange: {
+  responseRange?: {
     min: number;
     max: number;
   };
@@ -47,6 +48,13 @@ const DEFAULT_PROFILE: ProfileState = {
   age: 25,
 };
 
+const getGridColumnsClass = (length: number) => {
+  if (length >= 5) return 'sm:grid-cols-5';
+  if (length === 4) return 'sm:grid-cols-4';
+  if (length === 3) return 'sm:grid-cols-3';
+  return 'sm:grid-cols-2';
+};
+
 const normalizeBase = (value: string) => (value.endsWith('/') ? value.slice(0, -1) : value);
 const BROWSER_BASE_OVERRIDE = process.env.NEXT_PUBLIC_API_BROWSER_BASE_URL;
 
@@ -57,14 +65,14 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     'profile' | 'preferences' | 'questions' | 'review'
   >('profile');
   const [responses, setResponses] = useState<Record<string, number>>({});
-  const [profile, setProfile] = useState<ProfileState>(DEFAULT_PROFILE);
+  const [profile, setProfile] = useState<ProfileState>({ ...DEFAULT_PROFILE });
   const [prefs, setPrefs] = useAccessibilityPrefs();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<SubmissionError | null>(null);
 
   useApplyAccessibility(prefs);
 
-  const optionValues = useMemo(() => {
+  const defaultOptions = useMemo(() => {
     const { min = 1, max = 5 } = instrument.responseRange ?? {};
     if (Number.isFinite(min) && Number.isFinite(max) && max >= min) {
       return Array.from({ length: max - min + 1 }, (_, index) => min + index);
@@ -72,8 +80,26 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     return [1, 2, 3, 4, 5];
   }, [instrument.responseRange, instrument.code]);
 
-  const allowedValues = useMemo(() => new Set(optionValues), [optionValues]);
-  const gridColumnsClass = optionValues.length >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4';
+  const defaultOptionSet = useMemo(() => new Set(defaultOptions), [defaultOptions]);
+
+  const questionOptionMap = useMemo(() => {
+    let longest = defaultOptions.length;
+    const map = new Map<string, { options: number[]; set: Set<number> }>();
+
+    instrument.questions.forEach((question) => {
+      const sourceOptions = question.options && question.options.length > 0 ? question.options : defaultOptions;
+      const unique = Array.from(new Set(sourceOptions)).sort((a, b) => a - b);
+      map.set(question.id, { options: unique, set: new Set(unique) });
+      if (unique.length > longest) {
+        longest = unique.length;
+      }
+    });
+
+    return { map, longest };
+  }, [instrument.questions, defaultOptions]);
+
+  const { map: questionOptions, longest: longestOptionCount } = questionOptionMap;
+  const defaultGridClass = getGridColumnsClass(longestOptionCount);
 
   const effectiveApiBase = useMemo(() => {
     if (BROWSER_BASE_OVERRIDE && BROWSER_BASE_OVERRIDE.trim().length > 0) {
@@ -109,46 +135,62 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
   }, [apiBaseUrl]);
 
+  const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const stored = window.localStorage.getItem(storageKey);
-    if (!stored) return;
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as {
+          responses?: Record<string, number>;
+          profile?: ProfileState;
+          currentStep?: string;
+        };
 
-    try {
-      const parsed = JSON.parse(stored) as {
-        responses?: Record<string, number>;
-        profile?: ProfileState;
-        currentStep?: string;
-      };
-
-      const sanitizedResponses: Record<string, number> = {};
-      Object.entries(parsed.responses ?? {}).forEach(([questionId, value]) => {
-        if (typeof value === 'number' && allowedValues.has(value)) {
-          sanitizedResponses[questionId] = value;
+        if (parsed.responses && typeof parsed.responses === 'object') {
+          const sanitized: Record<string, number> = {};
+          Object.entries(parsed.responses).forEach(([key, value]) => {
+            const numericValue = typeof value === 'number' ? value : Number(value);
+            if (!Number.isNaN(numericValue)) {
+              sanitized[key] = numericValue;
+            }
+          });
+          setResponses(sanitized);
         }
-      });
 
-      setResponses(sanitizedResponses);
-      setProfile(parsed.profile ?? DEFAULT_PROFILE);
-      if (parsed.currentStep) {
-        setCurrentStep(parsed.currentStep as typeof currentStep);
+        if (parsed.profile) {
+          setProfile({ ...DEFAULT_PROFILE, ...parsed.profile });
+        }
+
+        if (parsed.currentStep === 'preferences' || parsed.currentStep === 'questions' || parsed.currentStep === 'review') {
+          setCurrentStep(parsed.currentStep);
+        }
+      } catch (error) {
+        console.warn('无法解析本地缓存，已忽略', error);
       }
-    } catch (error) {
-      console.warn('无法解析本地缓存，已忽略', error);
     }
-  }, [storageKey, allowedValues]);
+
+    setHydrated(true);
+  }, [storageKey]);
+
+  const persistState = useCallback(
+    (nextResponses: Record<string, number>, nextProfile: ProfileState, nextStep: typeof currentStep) => {
+      if (!hydrated || typeof window === 'undefined') return;
+      window.localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          responses: nextResponses,
+          profile: nextProfile,
+          currentStep: nextStep,
+        })
+      );
+    },
+    [hydrated, storageKey]
+  );
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    window.localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        responses,
-        profile,
-        currentStep,
-      })
-    );
-  }, [storageKey, responses, profile, currentStep]);
+    persistState(responses, profile, currentStep);
+  }, [hydrated, storageKey, responses, profile, currentStep, persistState]);
 
   const answeredCount = instrument.questions.reduce(
     (count, question) => (responses[question.id] ? count + 1 : count),
@@ -183,7 +225,9 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
     const nextIndex = currentStepIndex + 1;
     if (nextIndex < stepOrder.length) {
-      setCurrentStep(stepOrder[nextIndex]);
+      const nextStepValue = stepOrder[nextIndex];
+      setCurrentStep(nextStepValue);
+      persistState(responses, profile, nextStepValue);
       setSubmissionError(null);
     }
   };
@@ -191,23 +235,34 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   const prevStep = () => {
     const prevIndex = currentStepIndex - 1;
     if (prevIndex >= 0) {
-      setCurrentStep(stepOrder[prevIndex]);
+      const prevStepValue = stepOrder[prevIndex];
+      setCurrentStep(prevStepValue);
+      persistState(responses, profile, prevStepValue);
       setSubmissionError(null);
     }
   };
 
   const handleResponseChange = (questionId: string, value: number) => {
-    if (!allowedValues.has(value)) {
+    const optionSet = questionOptions.get(questionId)?.set ?? defaultOptionSet;
+    if (!optionSet.has(value)) {
       return;
     }
-    setResponses((prev) => ({ ...prev, [questionId]: value }));
+    setResponses((prev) => {
+      const updated = { ...prev, [questionId]: value };
+      persistState(updated, profile, currentStep);
+      return updated;
+    });
   };
 
   const handleProfileChange = <Key extends keyof ProfileState>(
     key: Key,
     value: ProfileState[Key]
   ) => {
-    setProfile((prev) => ({ ...prev, [key]: value }));
+    setProfile((prev) => {
+      const updated = { ...prev, [key]: value };
+      persistState(responses, updated, currentStep);
+      return updated;
+    });
   };
 
   const validateBeforeSubmit = () => {
@@ -218,8 +273,9 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
 
     const outOfRange = instrument.questions.filter((question) => {
+      const optionSet = questionOptions.get(question.id)?.set ?? defaultOptionSet;
       const value = responses[question.id];
-      return typeof value === 'number' && !allowedValues.has(value);
+      return typeof value === 'number' && !optionSet.has(value);
     });
 
     if (outOfRange.length > 0) {
@@ -503,19 +559,25 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                 )}
               </div>
 
-              <div className={`grid grid-cols-2 gap-2 ${gridColumnsClass}`}>
-                {optionValues.map((score) => (
-                  <label key={score} className="block cursor-pointer">
-                    <input
-                      type="radio"
-                      name={question.id}
-                      value={score}
-                      checked={responses[question.id] === score}
-                      onChange={() => handleResponseChange(question.id, score)}
-                      className="sr-only"
-                    />
-                    <div
-                      className={`
+              {(() => {
+                const optionEntry = questionOptions.get(question.id);
+                const options = optionEntry?.options ?? defaultOptions;
+                const gridClass = getGridColumnsClass(options.length || longestOptionCount || defaultOptions.length);
+
+                return (
+                  <div className={`grid grid-cols-2 gap-2 ${gridClass || defaultGridClass}`}>
+                    {options.map((score) => (
+                      <label key={score} className="block cursor-pointer">
+                        <input
+                          type="radio"
+                          name={question.id}
+                          value={score}
+                          checked={responses[question.id] === score}
+                          onChange={() => handleResponseChange(question.id, score)}
+                          className="sr-only"
+                        />
+                        <div
+                          className={`
                       flex h-12 items-center justify-center rounded-xl border-2 text-sm font-medium transition-all
                       ${
                         responses[question.id] === score
@@ -523,12 +585,14 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                           : 'border-slate-600 text-slate-400 hover:border-slate-500 hover:bg-slate-600/30'
                       }
                     `}
-                    >
-                      {score}
-                    </div>
-                  </label>
-                ))}
-              </div>
+                        >
+                          {score}
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })()}
 
               <div className="mt-3 flex justify-between text-xs text-slate-400">
                 <span aria-hidden="true">从不</span>

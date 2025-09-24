@@ -20,7 +20,7 @@ describe('GET /assessments 契约', () => {
       .expectStatus(200)
       .expectJsonLike([
         {
-          code: 'SAS',
+          code: 'MHC',
           type: 'self_report',
           version: expect.any(String),
           itemCount: expect.any(Number),

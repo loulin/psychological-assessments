@@ -17,7 +17,7 @@
    - 确认公众号返回的文本消息包含链接及有效期提示。
 3. 在同一设备点击链接：
    - 前端打开验证页面，调用 `POST /wechat/session/consume` 并获得 200。
-   - 浏览器跳转至量表起始页，展示同意信息。
+   - 浏览器跳转至新的「心理健康综合测评 (MHC)」，无需选择单独的量表。
    - 访问 `http://localhost:4000/metrics`，确认 `wechat_session_tokens_generated_total` 与 `wechat_session_consume_outcome_total{outcome="success"}` 计数增长。
 4. 在 30 天有效期内重复打开原链接：
    - 验证 `GET /wechat/session/status` 返回缓存命中。

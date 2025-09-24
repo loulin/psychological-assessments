@@ -6,7 +6,7 @@ const responsesSchema = z.record(z.string(), z.number().int().min(1).max(5));
 
 const createSubmissionSchema = z.object({
   participantId: z.string().min(1),
-  instrumentCode: z.enum(['SAS', 'SDS', 'SCL90']),
+  instrumentCode: z.enum(['SAS', 'SDS', 'SCL90', 'MHC']),
   instrumentVersion: z.string().min(1),
   responses: responsesSchema,
   startedAt: z.date().optional(),

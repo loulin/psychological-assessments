@@ -6,7 +6,7 @@ import { AssessmentSummaryDto } from './dto/assessment-summary.dto';
 import type { SubmitAssessmentDto } from './dto/submit-assessment.dto';
 import { SubmissionResponseDto } from './dto/submit-assessment.dto';
 
-const instrumentCodeSchema = z.enum(['SAS', 'SDS', 'SCL90']);
+const instrumentCodeSchema = z.enum(['MHC', 'SAS', 'SDS', 'SCL90']);
 
 @Controller('assessments')
 export class AssessmentsController {

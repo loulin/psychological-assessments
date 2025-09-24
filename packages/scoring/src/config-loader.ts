@@ -30,7 +30,7 @@ const PROJECT_ROOT = findProjectRoot();
 const CONFIG_DIR = path.join(PROJECT_ROOT, 'packages/scoring/config');
 const CONTENT_DIR = path.join(PROJECT_ROOT, 'packages/scoring/content');
 
-export type InstrumentCode = 'SAS' | 'SDS' | 'SCL90';
+export type InstrumentCode = 'SAS' | 'SDS' | 'SCL90' | 'MHC';
 
 type DimensionType = 'sum' | 'mean';
 
@@ -79,6 +79,12 @@ export function loadInstrumentConfig(code: InstrumentCode): InstrumentConfig {
     return cache.get(code)!;
   }
 
+  if (code === 'MHC') {
+    const composite = buildCompositeInstrumentConfig();
+    cache.set(code, composite);
+    return composite;
+  }
+
   const filePath = path.join(CONFIG_DIR, `${code.toLowerCase()}.yaml`);
   const fileContent = readFileSync(filePath, 'utf-8');
   const raw = YAML.parse(fileContent) as RawInstrumentConfig;
@@ -95,6 +101,100 @@ export function loadInstrumentConfig(code: InstrumentCode): InstrumentConfig {
   };
 
   cache.set(code, config);
+  return config;
+}
+
+type QuestionRangeMap = Record<string, { min: number; max: number }>;
+
+function buildCompositeInstrumentConfig(): InstrumentConfig {
+  const baseCodes: Array<Exclude<InstrumentCode, 'MHC'>> = ['SAS', 'SDS', 'SCL90'];
+  const baseConfigs = baseCodes.map((code) => ({ code, config: loadInstrumentConfig(code) }));
+
+  const items: string[] = [];
+  const reverseItems: string[] = [];
+  const questionRanges: QuestionRangeMap = {};
+  const questions: Record<string, string> = {};
+  const dimensionMap = new Map<string, string[]>();
+  const dimensions: RawInstrumentConfig['dimensions'] = {};
+  const sections: Array<{ code: string; name: string; itemIds: string[] }> = [];
+
+  baseConfigs.forEach(({ code, config }) => {
+    const prefix = code;
+    const sectionItemIds: string[] = [];
+
+    config.items.forEach((itemId) => {
+      const compositeId = `${prefix}_${itemId}`;
+      items.push(compositeId);
+      sectionItemIds.push(compositeId);
+      if (config.reverseSet.has(itemId)) {
+        reverseItems.push(compositeId);
+      }
+
+      questionRanges[compositeId] = { ...config.responseRange };
+
+      const questionLabel = config.questions[itemId] ?? `题目 ${itemId}`;
+      questions[compositeId] = `${config.name} · ${questionLabel}`;
+
+      const originalDimensions = config.dimensionMap.get(itemId) ?? [];
+      const mappedDimensions = originalDimensions.map((dim) => `${prefix.toLowerCase()}_${dim}`);
+      dimensionMap.set(compositeId, [...mappedDimensions]);
+
+      originalDimensions.forEach((originalDimension, index) => {
+        const compositeDimensionName = mappedDimensions[index];
+        const originalDimensionConfig = config.dimensions[originalDimension] ?? { items: [] };
+        if (!dimensions[compositeDimensionName]) {
+          dimensions[compositeDimensionName] = {
+            type: originalDimensionConfig.type,
+            items: [],
+          };
+        }
+        dimensions[compositeDimensionName].items.push(compositeId);
+      });
+    });
+
+    sections.push({ code: prefix, name: config.name, itemIds: sectionItemIds });
+  });
+
+  // Add composite dimension spanning all items for reference
+  dimensions.composite_overall = {
+    type: 'mean',
+    items: [...items],
+  };
+
+  // Each item participates in composite_overall dimension
+  items.forEach((compositeId) => {
+    const existing = dimensionMap.get(compositeId) ?? [];
+    existing.push('composite_overall');
+    dimensionMap.set(compositeId, existing);
+  });
+
+  const metadata = {
+    questionRanges,
+    sections,
+  };
+
+  const config: InstrumentConfig = {
+    code: 'MHC',
+    name: '心理健康综合测评',
+    version: 'MHC-2025',
+    algorithmVersion: 'MHC_V1',
+    responseRange: {
+      min: 1,
+      max: 5,
+    },
+    items,
+    reverseItems,
+    dimensions,
+    metadata,
+    standardScore: undefined,
+    severityBands: undefined,
+    severityBasis: undefined,
+    severityRounding: undefined,
+    reverseSet: new Set(reverseItems),
+    dimensionMap,
+    questions,
+  };
+
   return config;
 }
 

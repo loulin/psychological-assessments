@@ -5,8 +5,10 @@ export interface ScoreRequest {
 
 export type SeverityLevel = 'normal' | 'mild' | 'moderate' | 'severe';
 
+import type { InstrumentCode } from './config-loader';
+
 export interface ScoreResult {
-  instrumentCode: 'SAS' | 'SDS' | 'SCL90';
+  instrumentCode: InstrumentCode;
   instrumentVersion: string;
   rawScore: number;
   standardScore?: number;

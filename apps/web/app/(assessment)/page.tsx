@@ -110,6 +110,9 @@ export default async function AssessmentHomePage({
     token && (searchParams?.session === 'cache' || searchParams?.session === 'verified')
   );
 
+  const combinedAssessmentPath = '/MHC';
+  const showLegacyList = false;
+
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
       {!skipConsentHero ? (
@@ -118,10 +121,10 @@ export default async function AssessmentHomePage({
             <div className="flex-1">
               <div className={uiStyles.badge}>匿名测评</div>
               <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
-                心理量表测评
+              心理健康测评
               </h1>
               <p className="mt-3 text-base text-slate-300 leading-relaxed">
-                专业的心理健康评估工具，通过标准化量表了解您的情绪状态
+              综合评估焦虑、抑郁与身心症状，一次完成多维心理健康筛查
               </p>
               <div className="mt-4 flex items-center gap-2 text-sm text-slate-400">
                 <svg
@@ -172,9 +175,13 @@ export default async function AssessmentHomePage({
           </div>
           <div className={uiStyles.cardActions}>
             {token ? (
-              <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="查看可用量表">
+              <Link
+                href={combinedAssessmentPath}
+                className={`${uiStyles.buttonPrimary} w-full`}
+                aria-label="开始心理健康测评"
+              >
                 开始测评
-              </a>
+              </Link>
             ) : (
               <Link
                 href="/api/wechat/callback?code=mock"
@@ -208,15 +215,19 @@ export default async function AssessmentHomePage({
                 <p className="text-sm text-emerald-200">已为你自动完成身份验证</p>
                 <h1 className="mt-1 text-2xl font-semibold text-white">欢迎回来</h1>
                 <p className="mt-2 text-sm text-emerald-100">
-                  你可以直接选择下方量表继续测评，隐私说明与危机提示仍可随时查看。
+                  你可以直接继续心理健康综合测评，相关隐私说明与危机提示仍可随时查看。
                 </p>
               </div>
             </div>
           </div>
           <div className={uiStyles.cardActions}>
-            <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="跳转至量表列表">
-              立即进入量表
-            </a>
+            <Link
+              href={combinedAssessmentPath}
+              className={`${uiStyles.buttonPrimary} w-full`}
+              aria-label="继续心理健康测评"
+            >
+              继续测评
+            </Link>
           </div>
         </section>
       )}
@@ -251,7 +262,7 @@ export default async function AssessmentHomePage({
         </section>
       )}
 
-      {token && (
+      {token && showLegacyList && (
         <section id="available" className="flex flex-col gap-4" aria-live="polite">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold text-white">测评量表</h2>

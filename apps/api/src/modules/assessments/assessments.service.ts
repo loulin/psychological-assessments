@@ -26,6 +26,14 @@ const ASSESSMENT_DETAILS: Record<
   InstrumentCode,
   { estimatedMinutes: number; references: string[] }
 > = {
+  MHC: {
+    estimatedMinutes: 25,
+    references: [
+      'Zung WWK. A rating instrument for anxiety disorders. Psychosomatics. 1971;12(6):371-379.',
+      'Zung WWK. A self-rating depression scale. Arch Gen Psychiatry. 1965;12:63-70.',
+      'Derogatis LR. SCL-90-R: Administration, Scoring & Procedures Manual. NCS Pearson; 1994.',
+    ],
+  },
   SAS: {
     estimatedMinutes: 5,
     references: [

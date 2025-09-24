@@ -3,7 +3,7 @@ import { MongoClient } from 'mongodb';
 import type { InstrumentCode, InstrumentConfig } from '../packages/scoring/src/config-loader';
 import { loadInstrumentConfig } from '../packages/scoring/src/config-loader';
 
-const SUPPORTED_CODES: InstrumentCode[] = ['SAS', 'SDS', 'SCL90'];
+const SUPPORTED_CODES: InstrumentCode[] = ['MHC', 'SAS', 'SDS', 'SCL90'];
 
 interface CliOptions {
   dryRun: boolean;

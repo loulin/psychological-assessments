@@ -12,7 +12,7 @@ const CLIENT_API_BASE = normalizeBase(
   process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1'
 );
 
-const SUPPORTED_CODES = ['SAS', 'SDS', 'SCL90'] as const;
+const SUPPORTED_CODES = ['MHC', 'SAS', 'SDS', 'SCL90'] as const;
 
 type SupportedCode = (typeof SUPPORTED_CODES)[number];
 
@@ -38,10 +38,26 @@ export default async function AssessmentPage({ params }: { params: { code: strin
   }
 
   const config = loadInstrumentConfig(rawCode as InstrumentCode);
-  const questions = config.items.map((id, index) => ({
-    id,
-    label: config.questions[id] || `题目 ${index + 1}`,
-  }));
+  const questionRanges = (config.metadata?.questionRanges ?? {}) as Record<
+    string,
+    { min: number; max: number }
+  >;
+
+  const buildOptions = (min: number, max: number) => {
+    if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) {
+      return [1, 2, 3, 4, 5];
+    }
+    return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+  };
+
+  const questions = config.items.map((id, index) => {
+    const range = questionRanges[id] ?? config.responseRange;
+    return {
+      id,
+      label: config.questions[id] || `题目 ${index + 1}`,
+      options: buildOptions(range?.min ?? 1, range?.max ?? 5),
+    };
+  });
 
   return (
     <AssessmentForm
