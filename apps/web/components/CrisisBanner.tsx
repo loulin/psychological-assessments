@@ -1,4 +1,5 @@
 import resources from '../app/(assessment)/crisis-resources.json';
+import styles from './CrisisBanner.module.css';
 
 type CrisisResource = (typeof resources)[number];
 
@@ -6,72 +7,115 @@ const isTelLink = (url: string) => url.startsWith('tel:');
 
 export function CrisisBanner() {
   return (
-    <aside className="banner" aria-label="危机干预资源">
-      <div className="flex items-start gap-3">
-        <div className="flex-shrink-0 w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+    <aside className={styles.crisisBanner} aria-label="危机干预资源">
+      <header className={styles.header}>
+        <div className={styles.icon}>
           <svg
-            width="20"
-            height="20"
+            width="24"
+            height="24"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
-            className="text-amber-400"
+            className="text-white"
           >
-            <circle cx="12" cy="12" r="10" />
-            <path d="m9 12 2 2 4-4" />
+            <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
           </svg>
         </div>
-        <div className="flex-1">
-          <h2 className="text-lg font-semibold text-amber-100 mb-2">遇到危机？请立即寻求帮助</h2>
-          <p className="text-sm text-slate-200 mb-4 leading-relaxed">
-            如果您或身边的人出现自伤或伤人风险，请优先联系紧急服务。
+        <div className={styles.content}>
+          <h2 className={styles.title}>遇到危机？请立即寻求帮助</h2>
+          <p className={styles.description}>
+            如果您或身边的人出现自伤或伤他人风险，请优先联系紧急服务。
           </p>
-          <div className="space-y-3">
-            {resources.map((resource: CrisisResource) => (
-              <div key={resource.name} className="bg-slate-800/50 rounded-lg p-3">
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="badge text-xs" aria-label={`资源类型：${resource.label}`}>
-                        {resource.label}
-                      </span>
-                      <h3 className="font-medium text-white">{resource.name}</h3>
-                    </div>
-                    <p className="text-xs text-slate-300 mb-2" aria-label="资源说明">
-                      {resource.description}
-                    </p>
-                    <p className="text-xs text-slate-400" aria-label="服务时间">
-                      服务时间：{resource.availability}
-                    </p>
-                  </div>
+        </div>
+      </header>
+
+      <div className="space-y-3">
+        {resources.map((resource: CrisisResource) => {
+          // 检查是否是紧急情况资源
+          const isEmergency = resource.name.includes('110') || resource.name.includes('急');
+
+          if (isEmergency) {
+            return (
+              <div key={resource.name} className={styles.emergencyCard}>
+                <div className={styles.emergencyIcon}>
+                  紧急
                 </div>
-                <div className="flex gap-2">
-                  {resource.phone && (
-                    <a
-                      href={`tel:${resource.phone.replace(/[^\d]/g, '')}`}
-                      className="button-primary text-sm py-2 px-4 min-h-0"
-                      aria-label={`拨打${resource.name}热线 ${resource.phone}`}
-                    >
-                      📞 {resource.phone}
-                    </a>
-                  )}
-                  {resource.url && !isTelLink(resource.url) && (
-                    <a
-                      href={resource.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="button-secondary text-sm py-2 px-4 min-h-0"
-                      aria-label={`访问${resource.name}网站`}
-                    >
-                      🌐 访问网站
-                    </a>
-                  )}
+                <div className={styles.emergencyContent}>
+                  <h3 className={styles.emergencyTitle}>{resource.name}</h3>
+                  <p className={styles.emergencySubtitle}>{resource.description}</p>
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
+            );
+          }
+
+          return (
+            <div key={resource.name} className={styles.resourceCard}>
+              <header className={styles.resourceHeader}>
+                <span
+                  className={styles.badge}
+                  aria-label={`资源类型：${resource.label}`}
+                >
+                  {resource.label}
+                </span>
+                <h3 className={styles.resourceName}>{resource.name}</h3>
+              </header>
+
+              <p className={styles.resourceDescription} aria-label="资源说明">
+                {resource.description}
+              </p>
+
+              <p className={styles.resourceHours} aria-label="服务时间">
+                服务时间：{resource.availability}
+              </p>
+
+              <div className={styles.contactButtons}>
+                {resource.phone && (
+                  <a
+                    href={`tel:${resource.phone.replace(/[^\d]/g, '')}`}
+                    className={`${styles.contactButton} ${styles.phone}`}
+                    aria-label={`拨打${resource.name}热线 ${resource.phone}`}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                    </svg>
+                    {resource.phone}
+                  </a>
+                )}
+                {resource.url && !isTelLink(resource.url) && (
+                  <a
+                    href={resource.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`${styles.contactButton} ${styles.web}`}
+                    aria-label={`访问${resource.name}网站`}
+                  >
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <circle cx="12" cy="12" r="10"/>
+                      <path d="M2 12h20"/>
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                    </svg>
+                    访问网站
+                  </a>
+                )}
+              </div>
+            </div>
+          );
+        })}
       </div>
     </aside>
   );

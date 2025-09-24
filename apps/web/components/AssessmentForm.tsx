@@ -6,6 +6,7 @@ import {
   useAccessibilityPrefs,
   useApplyAccessibility,
 } from '../app/(assessment)/hooks/useAccessibilityPrefs';
+import uiStyles from './ui.module.css';
 
 type Question = {
   id: string;
@@ -287,7 +288,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   };
 
   const renderStepIndicator = () => (
-    <div className="card">
+    <div className={uiStyles.card}>
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-xl font-semibold text-white">{instrument.name}</h1>
         <div className="text-sm text-slate-400">
@@ -346,7 +347,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       {renderStepIndicator()}
 
       {currentStep === 'profile' && (
-        <section className="card">
+        <section className={uiStyles.card}>
           <h2 className="text-lg font-semibold text-white mb-4">基本信息</h2>
           <div className="space-y-4">
             <label className="block">
@@ -432,7 +433,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       )}
 
       {currentStep === 'preferences' && (
-        <section className="card">
+        <section className={uiStyles.card}>
           <h2 className="text-lg font-semibold text-white mb-4">无障碍设置</h2>
           <div className="space-y-4">
             <label className="block">
@@ -475,7 +476,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       {currentStep === 'questions' && (
         <section className="space-y-4">
           {instrument.questions.map((question, index) => (
-            <div key={question.id} className="card">
+            <div key={question.id} className={uiStyles.card}>
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex-1">
                   <div className="text-sm text-slate-400 mb-2">
@@ -539,7 +540,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       )}
 
       {currentStep === 'review' && (
-        <section className="card">
+        <section className={uiStyles.card}>
           <h2 className="text-lg font-semibold text-white mb-4">确认提交</h2>
           <div className="space-y-4">
             <div className="bg-slate-700/50 rounded-lg p-4">
@@ -623,7 +624,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
             <button
               type="button"
               onClick={prevStep}
-              className="button-secondary flex-1"
+              className={`${uiStyles.buttonSecondary} flex-1`}
               disabled={isSubmitting}
             >
               上一步
@@ -634,7 +635,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
             <button
               type="button"
               onClick={handleSubmit}
-              className="button-primary flex-1"
+              className={`${uiStyles.buttonPrimary} flex-1`}
               disabled={isSubmitting || answeredCount < instrument.questions.length}
               aria-busy={isSubmitting}
             >
@@ -651,7 +652,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
             <button
               type="button"
               onClick={nextStep}
-              className="button-primary flex-1"
+              className={`${uiStyles.buttonPrimary} flex-1`}
               disabled={currentStep === 'profile' && !isProfileFilled}
             >
               {currentStep === 'questions' ? '下一步：确认' : '下一步'}

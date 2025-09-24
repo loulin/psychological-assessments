@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import uiStyles from '../../../components/ui.module.css';
 
 interface CompletePageProps {
   searchParams: {
@@ -13,7 +14,7 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-10">
-      <header className="card" aria-labelledby="complete-title">
+      <header className={uiStyles.card} aria-labelledby="complete-title">
         <h1 id="complete-title" className="text-2xl font-semibold">
           已收到您的作答
         </h1>
@@ -23,7 +24,7 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
       </header>
 
       {code && (
-        <section className="card text-sm text-slate-300">
+        <section className={`${uiStyles.card} text-sm text-slate-300`}>
           <p>
             您刚刚完成的是 <strong>{code}</strong> 量表。如需再次提交或更新信息，请在 30
             天后重新授权进入平台。
@@ -31,7 +32,7 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
         </section>
       )}
 
-      <section className="card text-sm text-slate-300">
+      <section className={`${uiStyles.card} text-sm text-slate-300`}>
         <h2 className="text-lg font-semibold">温馨提示</h2>
         <ul className="mt-2 space-y-2 list-disc pl-5">
           <li>若近期情绪困扰明显，请联系危机干预热线或专业机构。</li>
@@ -41,11 +42,11 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <Link className="button-secondary" href="/?auth=refresh">
+        <Link className={uiStyles.buttonSecondary} href="/?auth=refresh">
           返回量表列表
         </Link>
         {token ? (
-          <Link className="button-primary" href="/api/wechat/callback?code=mock">
+          <Link className={uiStyles.buttonPrimary} href="/api/wechat/callback?code=mock">
             重新授权
           </Link>
         ) : null}

@@ -5,6 +5,7 @@ import path from 'node:path';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { CrisisShortcut } from './CrisisShortcut';
+import uiStyles from '../../components/ui.module.css';
 
 interface AssessmentSummary {
   code: string;
@@ -108,10 +109,10 @@ export default async function AssessmentHomePage({
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
-      <header className="card" aria-labelledby="hero-title">
-        <div className="card-header">
+      <header className={uiStyles.card} aria-labelledby="hero-title">
+        <div className={uiStyles.cardHeader}>
           <div className="flex-1">
-            <div className="badge">匿名测评</div>
+            <div className={uiStyles.badge}>匿名测评</div>
             <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
               心理量表测评
             </h1>
@@ -165,15 +166,15 @@ export default async function AssessmentHomePage({
             </div>
           </div>
         </div>
-        <div className="card-actions">
+        <div className={uiStyles.cardActions}>
           {token ? (
-            <a href="#available" className="button-primary w-full" aria-label="查看可用量表">
+            <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="查看可用量表">
               开始测评
             </a>
           ) : (
             <Link
               href="/api/wechat/callback?code=mock"
-              className="button-primary w-full"
+              className={`${uiStyles.buttonPrimary} w-full`}
               aria-label="微信授权后开始测评"
             >
               微信授权开始
@@ -185,7 +186,7 @@ export default async function AssessmentHomePage({
       <CrisisShortcut />
 
       {searchParams?.auth === 'required' && (
-        <section className="card border border-amber-500/50 bg-amber-900/20" role="alert">
+        <section className={`${uiStyles.card} border border-amber-500/50 bg-amber-900/20`} role="alert">
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center mt-1">
               <svg
@@ -220,7 +221,7 @@ export default async function AssessmentHomePage({
           </div>
 
           {assessments.length === 0 ? (
-            <div className="card text-center py-8">
+            <div className={`${uiStyles.card} text-center py-8`}>
               <div className="w-12 h-12 rounded-full bg-slate-500/20 flex items-center justify-center mx-auto mb-3">
                 <svg
                   width="24"
@@ -246,16 +247,16 @@ export default async function AssessmentHomePage({
                 return (
                   <article
                     key={assessment.code}
-                    className="card group cursor-pointer hover:border-blue-500/50 transition-all duration-300"
+                    className={`${uiStyles.card} group cursor-pointer hover:border-blue-500/50 transition-all duration-300`}
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <div className="badge text-xs">
+                          <div className={`${uiStyles.badge} text-xs`}>
                             {assessment.type === 'self_report' ? '自评量表' : '量表'}
                           </div>
                           {isCompleted && (
-                            <span className="badge text-xs bg-emerald-500/15 text-emerald-300 border-emerald-400/20">
+                            <span className={`${uiStyles.badge} text-xs bg-emerald-500/15 text-emerald-300 border-emerald-400/20`}>
                               已完成
                             </span>
                           )}
@@ -291,11 +292,11 @@ export default async function AssessmentHomePage({
                         </div>
                       </div>
                     </div>
-                    <div className="card-actions mt-4">
+                    <div className={`${uiStyles.cardActions} mt-4`}>
                       {isCompleted ? (
                         <Link
                           href={`/complete?code=${assessment.code}`}
-                          className="button-secondary w-full"
+                          className={`${uiStyles.buttonSecondary} w-full`}
                           aria-label={`查看 ${assessment.name} 已完成的测评提示`}
                         >
                           查看完成提示
@@ -303,7 +304,7 @@ export default async function AssessmentHomePage({
                       ) : (
                         <Link
                           href={`/${assessment.code}`}
-                          className="button-primary w-full"
+                          className={`${uiStyles.buttonPrimary} w-full`}
                           aria-label={`开始 ${assessment.name} 测评`}
                         >
                           开始测评
@@ -318,7 +319,7 @@ export default async function AssessmentHomePage({
         </section>
       )}
 
-      <section className="card" aria-labelledby="consent-heading">
+      <section className={uiStyles.card} aria-labelledby="consent-heading">
         <details className="group">
           <summary className="flex items-center justify-between cursor-pointer list-none">
             <h2 id="consent-heading" className="text-lg font-semibold text-white">
@@ -345,7 +346,7 @@ export default async function AssessmentHomePage({
       </section>
 
       {!token && (
-        <section className="card text-center">
+        <section className={`${uiStyles.card} text-center`}>
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center mx-auto mb-4">
             <svg
               width="32"
@@ -368,7 +369,7 @@ export default async function AssessmentHomePage({
           </p>
           <Link
             href="/api/wechat/callback?code=mock"
-            className="button-primary w-full"
+            className={`${uiStyles.buttonPrimary} w-full`}
             aria-label="前往微信授权页面"
           >
             立即授权
