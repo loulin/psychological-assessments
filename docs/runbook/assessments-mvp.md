@@ -21,6 +21,9 @@ docker compose up -d
 ## 3. 环境变量
 关键变量集中在 `.env.example`：
 - `WECHAT_APP_ID` / `WECHAT_APP_SECRET`：微信公众平台配置。
+- `WECHAT_MESSAGE_TOKEN`：WeChat 服务器签名校验用的 Token。
+- `WECHAT_ENCODING_AES_KEY`：43 位 EncodingAESKey，启用消息加解密。
+- `WECHAT_SESSION_REDIRECT_BASE`：免密验证成功后跳转链接的根地址。
 - `MONGODB_URI` 与 `ENCRYPTION_KEY_PATH`：数据库连接与 FLE 主密钥。
 - `OPENID_HMAC_SECRET`：生成 OpenID hash 的 HMAC 密钥。
 - `EXPORT_OPERATOR`：导出/清理审计使用的操作员标识。

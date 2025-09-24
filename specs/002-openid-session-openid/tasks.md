@@ -4,13 +4,13 @@
 **依据**: specs/002-openid-session-openid/spec.md、plan.md、research.md、data-model.md、contracts/、quickstart.md
 
 ## 阶段 3.1：基础搭建
-- [ ] T001 更新 `package.json` 增加 `fast-xml-parser`（解析 WeChat XML 消息）并运行 `pnpm install` 同步 `pnpm-lock.yaml`，为事件回调提供解析能力。
-- [ ] T002 扩充配置：在 `packages/config/src/env.schema.ts`、`.env.example` 与 `docs/runbook/assessments-mvp.md` 增加 `WECHAT_MESSAGE_TOKEN`、`WECHAT_ENCODING_AES_KEY`、`WECHAT_SESSION_REDIRECT_BASE` 环境项，保证本地与生产均可校验签名与跳转。
-- [ ] T003 在 `apps/api/test/fixtures/` 创建 `wechat-subscribe-event.xml`、`wechat-keyword-event.xml`、`wechat-session-token.json`，提供脱敏样本给契约与端到端测试使用。
+- [X] T001 更新 `package.json` 增加 `fast-xml-parser`（解析 WeChat XML 消息）并运行 `pnpm install` 同步 `pnpm-lock.yaml`，为事件回调提供解析能力。
+- [X] T002 扩充配置：在 `packages/config/src/env.schema.ts`、`.env.example` 与 `docs/runbook/assessments-mvp.md` 增加 `WECHAT_MESSAGE_TOKEN`、`WECHAT_ENCODING_AES_KEY`、`WECHAT_SESSION_REDIRECT_BASE` 环境项，保证本地与生产均可校验签名与跳转。
+- [X] T003 在 `apps/api/test/fixtures/` 创建 `wechat-subscribe-event.xml`、`wechat-keyword-event.xml`、`wechat-session-token.json`，提供脱敏样本给契约与端到端测试使用。
 
 ## 阶段 3.2：合规与安全防护
-- [ ] T004 在 `apps/api/src/modules/wechat-session/templates/message-templates.ts` 定义官方账号回复模板（关注引导、链接发放、频率提示、错误指引），确保文案不泄露 openid 与敏感信息。
-- [ ] T005 新建 `apps/api/src/modules/wechat-session/policies/session-privacy.policy.ts` 并更新 `apps/api/src/telemetry/events.logger.ts`，集中处理 openid 脱敏、审计字段白名单与降级日志策略。
+- [X] T004 在 `apps/api/src/modules/wechat-session/templates/message-templates.ts` 定义官方账号回复模板（关注引导、链接发放、频率提示、错误指引），确保文案不泄露 openid 与敏感信息。
+- [X] T005 新建 `apps/api/src/modules/wechat-session/policies/session-privacy.policy.ts` 并更新 `apps/api/src/telemetry/events.logger.ts`，集中处理 openid 脱敏、审计字段白名单与降级日志策略。
 
 ## 阶段 3.3：测试优先 (TDD)
 - [ ] T006 [P] 在 `apps/api/test/contract/wechat-official-account-events.post.spec.ts` 编写契约测试覆盖订阅与关键字消息（依据 `contracts/wechat-session.yaml`）。

@@ -4,6 +4,13 @@ export const envSchema = z.object({
   WECHAT_APP_ID: z.string().min(1, 'WECHAT_APP_ID is required'),
   WECHAT_APP_SECRET: z.string().min(1, 'WECHAT_APP_SECRET is required'),
   WECHAT_OAUTH_REDIRECT_URI: z.string().url('WECHAT_OAUTH_REDIRECT_URI must be a valid URL'),
+  WECHAT_MESSAGE_TOKEN: z.string().min(3, 'WECHAT_MESSAGE_TOKEN is required'),
+  WECHAT_ENCODING_AES_KEY: z
+    .string()
+    .length(43, 'WECHAT_ENCODING_AES_KEY must be a 43-character Base64 string'),
+  WECHAT_SESSION_REDIRECT_BASE: z
+    .string()
+    .url('WECHAT_SESSION_REDIRECT_BASE must be a valid URL'),
   MONGODB_URI: z.string().url('MONGODB_URI must be a valid connection string'),
   ENCRYPTION_KEY_PATH: z.string().min(1, 'ENCRYPTION_KEY_PATH is required'),
   MONGODB_KEY_VAULT_NAMESPACE: z.string().min(1, 'MONGODB_KEY_VAULT_NAMESPACE is required'),
@@ -39,6 +46,9 @@ const pickEnv = (env: NodeJS.ProcessEnv) => ({
   WECHAT_APP_ID: env.WECHAT_APP_ID ?? '',
   WECHAT_APP_SECRET: env.WECHAT_APP_SECRET ?? '',
   WECHAT_OAUTH_REDIRECT_URI: env.WECHAT_OAUTH_REDIRECT_URI ?? '',
+  WECHAT_MESSAGE_TOKEN: env.WECHAT_MESSAGE_TOKEN ?? '',
+  WECHAT_ENCODING_AES_KEY: env.WECHAT_ENCODING_AES_KEY ?? '',
+  WECHAT_SESSION_REDIRECT_BASE: env.WECHAT_SESSION_REDIRECT_BASE ?? '',
   MONGODB_URI: env.MONGODB_URI ?? '',
   ENCRYPTION_KEY_PATH: env.ENCRYPTION_KEY_PATH ?? '',
   MONGODB_KEY_VAULT_NAMESPACE: env.MONGODB_KEY_VAULT_NAMESPACE ?? '',

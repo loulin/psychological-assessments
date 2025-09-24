@@ -1,0 +1,7 @@
+<xml>
+  <ToUserName><![CDATA[gh_test_official]]></ToUserName>
+  <FromUserName><![CDATA[oTESTOPENID1234567890]]></FromUserName>
+  <CreateTime>1727097600</CreateTime>
+  <MsgType><![CDATA[event]]></MsgType>
+  <Event><![CDATA[subscribe]]></Event>
+</xml>
