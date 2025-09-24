@@ -2,26 +2,30 @@ services:
   mongo:
     image: mongo:6.0
     restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: root
-      MONGO_INITDB_ROOT_PASSWORD: example
+    command:
+      - mongod
+      - --replSet
+      - rs0
+      - --bind_ip_all
+    environment: {}
     ports:
       - '27020:27017'
     volumes:
       - mongo-data:/data/db
+      - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/replica-init.js:ro
 
   api:
     image: node:20
     working_dir: /workspace
     command: >-
-      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && pnpm install --frozen-lockfile && pnpm exec prisma generate && pnpm exec ts-node-dev --respawn --poll --project apps/api/tsconfig.app.json -r tsconfig-paths/register apps/api/src/main.ts"
+      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && if [ ! -d node_modules/.pnpm ]; then pnpm install --frozen-lockfile; fi && pnpm exec prisma generate && pnpm exec ts-node-dev --respawn --poll --project apps/api/tsconfig.app.json -r tsconfig-paths/register apps/api/src/main.ts"
     ports:
       - '5002:4000'
     environment:
       NODE_ENV: development
       API_PORT: 4000
       NX_DAEMON: 'false'
-      MONGODB_URI: mongodb://root:example@mongo:27017/assessments?authSource=admin
+      MONGODB_URI: mongodb://mongo:27017/assessments?replicaSet=rs0
       EXPORT_OPERATOR: docker-operator
       WECHAT_APP_ID: placeholder
       WECHAT_APP_SECRET: placeholder
@@ -34,9 +38,9 @@ services:
       NEXT_PUBLIC_API_BASE_URL: http://localhost:4000/api/v1
       NEXT_PUBLIC_SUPPORT_EMAIL: support@example.com
       NEXT_PUBLIC_CRISIS_HOTLINE: https://www.example.org/crisis
+      CORS_ALLOWED_ORIGINS: http://localhost:5003
     volumes:
       - ./:/workspace
-      - node-modules:/workspace/node_modules
     depends_on:
       - mongo
 
@@ -44,21 +48,21 @@ services:
     image: node:20
     working_dir: /workspace
     command: >-
-      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && pnpm install --frozen-lockfile && pnpm exec next dev apps/web --hostname 0.0.0.0 --port 3000"
+      sh -c "corepack enable && corepack prepare pnpm@10.12.4 --activate && if [ ! -d node_modules/.pnpm ]; then pnpm install --frozen-lockfile; fi && pnpm exec next dev apps/web --hostname 0.0.0.0 --port 3000"
     ports:
       - '5003:3000'
     environment:
       NODE_ENV: development
-      NEXT_PUBLIC_API_BASE_URL: http://api:4000/api/v1
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:5002/api/v1
+      NEXT_PUBLIC_API_BROWSER_BASE_URL: http://localhost:5002/api/v1
+      INTERNAL_API_BASE_URL: http://api:4000/api/v1
       NEXT_PUBLIC_SUPPORT_EMAIL: support@example.com
       NEXT_PUBLIC_CRISIS_HOTLINE: https://www.example.org/crisis
       NX_DAEMON: 'false'
     volumes:
       - ./:/workspace
-      - node-modules:/workspace/node_modules
     depends_on:
       - api
 
 volumes:
   mongo-data: {}
-  node-modules: {}

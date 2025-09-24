@@ -1,5 +1,4 @@
 import { cookies } from 'next/headers';
-import Image from 'next/image';
 import Link from 'next/link';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -23,11 +22,24 @@ interface SubmissionStatus {
   instrumentCodes: string[];
 }
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1';
+const normalizeBase = (url: string) => (url.endsWith('/') ? url.slice(0, -1) : url);
+
+const rawServerApiBase =
+  process.env.INTERNAL_API_BASE_URL ??
+  process.env.NEXT_PUBLIC_API_BASE_URL ??
+  'http://localhost:4000/api/v1';
+
+const SERVER_API_BASE = normalizeBase(rawServerApiBase);
+
+const CONSENT_PATH = path.join(process.cwd(), 'apps/web/content/consent.md');
 
 async function loadConsentMarkdown(): Promise<string> {
-  const filePath = path.join(process.cwd(), 'apps/web/content/consent.md');
-  return fs.readFile(filePath, 'utf-8');
+  try {
+    return await fs.readFile(CONSENT_PATH, 'utf-8');
+  } catch (error) {
+    console.error('无法读取 consent 文案，将使用占位文本', error);
+    return '本次测评旨在帮助您了解自身的情绪状态，请在确认知情同意后继续。';
+  }
 }
 
 async function fetchAssessments(token: string | undefined): Promise<AssessmentSummary[]> {
@@ -36,7 +48,7 @@ async function fetchAssessments(token: string | undefined): Promise<AssessmentSu
   }
 
   try {
-    const response = await fetch(`${API_BASE}/assessments`, {
+    const response = await fetch(`${SERVER_API_BASE}/assessments`, {
       headers: {
         Cookie: `wx_openid_token=${token}`,
       },
@@ -60,7 +72,7 @@ async function fetchSubmissionStatus(token: string | undefined): Promise<Submiss
   }
 
   try {
-    const response = await fetch(`${API_BASE}/submissions/me`, {
+    const response = await fetch(`${SERVER_API_BASE}/submissions/me`, {
       headers: {
         Cookie: `wx_openid_token=${token}`,
       },
@@ -92,116 +104,275 @@ export default async function AssessmentHomePage({
     fetchSubmissionStatus(token),
   ]);
 
-  const completed = status?.completed ?? false;
+  const completedCodes = new Set(status?.instrumentCodes ?? []);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-10">
+    <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
       <header className="card" aria-labelledby="hero-title">
         <div className="card-header">
-          <div>
+          <div className="flex-1">
             <div className="badge">匿名测评</div>
-            <h1 id="hero-title" className="mt-2 text-2xl font-semibold">
-              微信心理量表测评平台
+            <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
+              心理量表测评
             </h1>
-            <p className="mt-2 text-sm text-slate-300">
-              通过 SAS、SDS、SCL-90 量表快速了解当前情绪状态，所有数据仅保留 30 天。
+            <p className="mt-3 text-base text-slate-300 leading-relaxed">
+              专业的心理健康评估工具，通过标准化量表了解您的情绪状态
             </p>
+            <div className="mt-4 flex items-center gap-2 text-sm text-slate-400">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <path d="M12 6v6l4 2" />
+              </svg>
+              <span>约 5-15 分钟</span>
+              <span className="mx-2">•</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                <circle cx="12" cy="16" r="1" />
+                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+              </svg>
+              <span>数据加密保护</span>
+            </div>
           </div>
-          <Image
-            src="https://cdn.jsdelivr.net/gh/tabler/tabler-icons@3.7.0/icons-outline/brain.svg"
-            alt="心理健康图标"
-            width={56}
-            height={56}
-            priority
-          />
+          <div className="flex-shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center backdrop-blur-sm">
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                className="text-blue-400"
+              >
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <circle cx="12" cy="19" r="3" />
+              </svg>
+            </div>
+          </div>
         </div>
         <div className="card-actions">
           {token ? (
-            <a href="#available" className="button-primary" aria-label="跳转到量表列表">
-              查看量表
+            <a href="#available" className="button-primary w-full" aria-label="查看可用量表">
+              开始测评
             </a>
           ) : (
             <Link
               href="/api/wechat/callback?code=mock"
-              className="button-primary"
-              aria-label="继续测评"
+              className="button-primary w-full"
+              aria-label="微信授权后开始测评"
             >
-              继续测评
+              微信授权开始
             </Link>
           )}
-          <a href="#crisis-resources" className="button-secondary" aria-label="查看危机资源">
-            危机资源
-          </a>
         </div>
       </header>
 
       <CrisisShortcut />
 
-      {completed && (
-        <section className="card" aria-live="polite">
-          <h2 className="text-xl font-semibold">您似乎已经完成过本次测评</h2>
-          <p className="mt-2 text-sm text-slate-300">
-            如果您仍感到焦虑或抑郁，建议尽快联系专业机构或咨询热线，必要时寻求线下帮助。
-          </p>
+      {searchParams?.auth === 'required' && (
+        <section className="card border border-amber-500/50 bg-amber-900/20" role="alert">
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center mt-1">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-amber-400"
+              >
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+            </div>
+            <div className="flex-1">
+              <h3 className="font-semibold text-amber-300">需要授权</h3>
+              <p className="mt-1 text-sm text-amber-100">
+                为了数据安全，请先通过微信授权后再开始测评
+              </p>
+            </div>
+          </div>
         </section>
       )}
 
-      {searchParams?.auth === 'required' && (
-        <section
-          className="card border border-amber-500 bg-amber-900/30 text-sm text-amber-100"
-          role="alert"
-        >
-          为了保护数据安全，请先通过微信授权后再访问量表列表。
+      {token && (
+        <section id="available" className="flex flex-col gap-4" aria-live="polite">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold text-white">测评量表</h2>
+            <div className="text-sm text-slate-400">{assessments.length} 个量表可用</div>
+          </div>
+
+          {assessments.length === 0 ? (
+            <div className="card text-center py-8">
+              <div className="w-12 h-12 rounded-full bg-slate-500/20 flex items-center justify-center mx-auto mb-3">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="text-slate-400"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+              </div>
+              <p className="text-sm text-slate-300">当前无法获取量表列表，请稍后重试</p>
+            </div>
+          ) : (
+            <div className="grid gap-4">
+              {assessments.map((assessment) => {
+                const isCompleted = completedCodes.has(assessment.code);
+
+                return (
+                  <article
+                    key={assessment.code}
+                    className="card group cursor-pointer hover:border-blue-500/50 transition-all duration-300"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-2">
+                          <div className="badge text-xs">
+                            {assessment.type === 'self_report' ? '自评量表' : '量表'}
+                          </div>
+                          {isCompleted && (
+                            <span className="badge text-xs bg-emerald-500/15 text-emerald-300 border-emerald-400/20">
+                              已完成
+                            </span>
+                          )}
+                          <div className="text-xs text-slate-400">{assessment.itemCount} 题</div>
+                        </div>
+                        <h3 className="text-lg font-semibold text-white mb-2 group-hover:text-blue-300 transition-colors">
+                          {assessment.name}
+                        </h3>
+                        <p className="text-sm text-slate-300 mb-3 leading-relaxed">
+                          预计完成时间 {assessment.estimatedMinutes}{' '}
+                          分钟，请根据最近一周的实际感受作答
+                        </p>
+                        {assessment.references.length > 0 && (
+                          <div className="text-xs text-slate-400 mb-4">
+                            参考：{assessment.references.join('、')}
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center group-hover:scale-105 transition-transform">
+                          <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            className="text-blue-400"
+                          >
+                            <path d="M9 12l2 2 4-4" />
+                            <path d="M21 12c.552 0 1-.448 1-1V5c0-.552-.448-1-1-1H3c-.552 0-1 .448-1 1v6c0 .552.448 1 1 1h18zM21 12v7c0 .552-.448 1-1 1H3c-.552 0-1-.448-1-1v-7" />
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="card-actions mt-4">
+                      {isCompleted ? (
+                        <Link
+                          href={`/complete?code=${assessment.code}`}
+                          className="button-secondary w-full"
+                          aria-label={`查看 ${assessment.name} 已完成的测评提示`}
+                        >
+                          查看完成提示
+                        </Link>
+                      ) : (
+                        <Link
+                          href={`/${assessment.code}`}
+                          className="button-primary w-full"
+                          aria-label={`开始 ${assessment.name} 测评`}
+                        >
+                          开始测评
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
       )}
 
       <section className="card" aria-labelledby="consent-heading">
-        <h2 id="consent-heading" className="text-xl font-semibold">
-          知情同意与隐私说明
-        </h2>
-        <div className="markdown-body">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>{consentMarkdown}</ReactMarkdown>
-        </div>
+        <details className="group">
+          <summary className="flex items-center justify-between cursor-pointer list-none">
+            <h2 id="consent-heading" className="text-lg font-semibold text-white">
+              隐私协议与使用说明
+            </h2>
+            <div className="w-6 h-6 rounded-full bg-slate-500/20 flex items-center justify-center group-open:rotate-180 transition-transform">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-slate-400"
+              >
+                <polyline points="6,9 12,15 18,9" />
+              </svg>
+            </div>
+          </summary>
+          <div className="mt-4 markdown-body">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{consentMarkdown}</ReactMarkdown>
+          </div>
+        </details>
       </section>
 
-      {token ? (
-        <section id="available" className="flex flex-col gap-4" aria-live="polite">
-          <h2 className="text-xl font-semibold">可参与的量表</h2>
-          {assessments.length === 0 ? (
-            <div className="card text-sm text-slate-300">当前无法获取量表列表，请稍后重试。</div>
-          ) : (
-            assessments.map((assessment) => (
-              <article key={assessment.code} className="card">
-                <div className="flex flex-col gap-2">
-                  <header>
-                    <div className="badge">
-                      {assessment.type === 'self_report' ? '自评' : '量表'}
-                    </div>
-                    <h3 className="mt-2 text-lg font-semibold">{assessment.name}</h3>
-                    <p className="text-sm text-slate-300">
-                      共 {assessment.itemCount} 题，预计 {assessment.estimatedMinutes} 分钟。
-                    </p>
-                  </header>
-                  <div className="text-xs text-slate-400">
-                    参考文献：{assessment.references.join('；') || '内部资料'}
-                  </div>
-                  <div className="card-actions">
-                    <Link
-                      href={`/${assessment.code}`}
-                      className="button-primary"
-                      aria-label={`开始 ${assessment.name}`}
-                    >
-                      开始测评
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            ))
-          )}
-        </section>
-      ) : (
-        <section className="card text-sm text-slate-300">
-          点击“继续测评”将跳转到微信授权页面，授权后即可查看量表列表并开始作答。
+      {!token && (
+        <section className="card text-center">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center mx-auto mb-4">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="text-blue-400"
+            >
+              <path d="M8 21l4-7 4 7" />
+              <path d="M12 21v-7" />
+              <path d="M12 14V3" />
+              <path d="M8 7l4-4 4 4" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-semibold text-white mb-2">微信授权登录</h3>
+          <p className="text-sm text-slate-300 mb-4 leading-relaxed">
+            为了保护您的隐私和数据安全，请先完成微信授权，然后即可开始心理量表测评
+          </p>
+          <Link
+            href="/api/wechat/callback?code=mock"
+            className="button-primary w-full"
+            aria-label="前往微信授权页面"
+          >
+            立即授权
+          </Link>
         </section>
       )}
     </main>

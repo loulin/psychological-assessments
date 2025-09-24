@@ -3,7 +3,32 @@ import path from 'node:path';
 import YAML from 'yaml';
 import type { SeverityLevel } from './types';
 
-const CONFIG_DIR = path.join(process.cwd(), 'packages/scoring/config');
+// 查找项目根目录，从当前目录向上查找
+function findProjectRoot(): string {
+  let currentDir = process.cwd();
+
+  // 向上查找直到找到包含packages目录的目录
+  while (currentDir !== path.dirname(currentDir)) {
+    const packagesPath = path.join(currentDir, 'packages');
+    try {
+      if (require('fs').existsSync(packagesPath)) {
+        return currentDir;
+      }
+    } catch {
+      // 继续向上查找
+    }
+    currentDir = path.dirname(currentDir);
+  }
+
+  // 如果没找到，使用当前目录的推断路径
+  return process.cwd().includes('/apps/')
+    ? path.resolve(process.cwd(), '../..')
+    : process.cwd();
+}
+
+const PROJECT_ROOT = findProjectRoot();
+const CONFIG_DIR = path.join(PROJECT_ROOT, 'packages/scoring/config');
+const CONTENT_DIR = path.join(PROJECT_ROOT, 'packages/scoring/content');
 
 export type InstrumentCode = 'SAS' | 'SDS' | 'SCL90';
 
@@ -44,6 +69,7 @@ type RawInstrumentConfig = {
 export interface InstrumentConfig extends RawInstrumentConfig {
   reverseSet: Set<string>;
   dimensionMap: Map<string, string[]>;
+  questions: Record<string, string>;
 }
 
 const cache = new Map<InstrumentCode, InstrumentConfig>();
@@ -59,14 +85,30 @@ export function loadInstrumentConfig(code: InstrumentCode): InstrumentConfig {
 
   validateRawConfig(raw, code, filePath);
 
+  const questions = loadQuestionContent(code);
+
   const config: InstrumentConfig = {
     ...raw,
     reverseSet: new Set(raw.reverseItems ?? []),
     dimensionMap: buildDimensionMap(raw.dimensions),
+    questions,
   };
 
   cache.set(code, config);
   return config;
+}
+
+function loadQuestionContent(code: InstrumentCode): Record<string, string> {
+  try {
+    const filePath = path.join(CONTENT_DIR, `${code.toLowerCase()}-questions.yaml`);
+    const fileContent = readFileSync(filePath, 'utf-8');
+    const data = YAML.parse(fileContent) as { code: string; questions: Record<string, string> };
+    return data.questions;
+  } catch (error) {
+    // 如果找不到题目内容文件，返回默认的题目标题
+    console.warn(`警告: 无法加载 ${code} 的题目内容，将使用默认标题`);
+    return {};
+  }
 }
 
 function buildDimensionMap(dimensions: RawInstrumentConfig['dimensions']): Map<string, string[]> {

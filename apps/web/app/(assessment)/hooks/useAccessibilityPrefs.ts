@@ -14,6 +14,11 @@ const DEFAULT_PREFS: AccessibilityState = {
   crisisShortcut: true,
 };
 
+const isSamePrefs = (a: AccessibilityState, b: AccessibilityState) =>
+  a.textScale === b.textScale &&
+  a.highContrast === b.highContrast &&
+  a.crisisShortcut === b.crisisShortcut;
+
 export function useAccessibilityPrefs(): [AccessibilityState, (prefs: AccessibilityState) => void] {
   const [state, setState] = useState<AccessibilityState>(DEFAULT_PREFS);
 
@@ -24,7 +29,8 @@ export function useAccessibilityPrefs(): [AccessibilityState, (prefs: Accessibil
 
     try {
       const parsed = JSON.parse(stored) as AccessibilityState;
-      setState({ ...DEFAULT_PREFS, ...parsed });
+      const nextState = { ...DEFAULT_PREFS, ...parsed };
+      setState((prev) => (isSamePrefs(prev, nextState) ? prev : nextState));
     } catch (error) {
       console.warn('无法解析无障碍偏好，使用默认值', error);
     }
@@ -32,38 +38,31 @@ export function useAccessibilityPrefs(): [AccessibilityState, (prefs: Accessibil
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    const event = new CustomEvent<AccessibilityState>('a11y-prefs-change', {
-      detail: state,
-    });
-    window.dispatchEvent(event);
+    const serialized = JSON.stringify(state);
+    if (window.localStorage.getItem(STORAGE_KEY) === serialized) {
+      return;
+    }
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+    // 注意：不要在这里派发事件，避免与下面的监听器形成循环
   }, [state]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const handleBroadcast = (event: Event) => {
-      const custom = event as CustomEvent<AccessibilityState>;
-      if (custom.detail) {
-        setState(custom.detail);
-      }
-    };
-
+    // 只监听跨标签页的存储事件，不需要监听自定义事件
     const handleStorage = (event: StorageEvent) => {
       if (event.key !== STORAGE_KEY || !event.newValue) return;
       try {
         const parsed = JSON.parse(event.newValue) as AccessibilityState;
-        setState(parsed);
+        setState((prev) => (isSamePrefs(prev, parsed) ? prev : parsed));
       } catch (error) {
         console.warn('无法解析无障碍偏好存储事件', error);
       }
     };
 
-    window.addEventListener('a11y-prefs-change', handleBroadcast as EventListener);
     window.addEventListener('storage', handleStorage);
 
     return () => {
-      window.removeEventListener('a11y-prefs-change', handleBroadcast as EventListener);
       window.removeEventListener('storage', handleStorage);
     };
   }, []);

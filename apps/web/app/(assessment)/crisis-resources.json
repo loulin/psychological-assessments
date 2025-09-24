@@ -8,20 +8,20 @@
     "url": "tel:4001619995"
   },
   {
-    "name": "北京心理危机干预中心",
+    "name": "上海市心理援助热线",
     "label": "热线",
-    "phone": "800-810-1117",
-    "description": "提供专业心理危机干预咨询，支持自杀预防",
+    "phone": "021-12320-5",
+    "description": "提供专业心理危机干预和心理健康促进服务",
     "availability": "24小时",
-    "url": "tel:8008101117"
+    "url": "tel:021123205"
   },
   {
-    "name": "中国发展研究基金会 - 心理健康支持",
-    "label": "网站",
-    "phone": null,
-    "description": "整理常见心理困扰与资源，适合自助学习与家庭支持",
-    "availability": "在线",
-    "url": "https://www.cdrf.org.cn/mental-health"
+    "name": "全国统一心理援助热线",
+    "label": "热线",
+    "phone": "12356",
+    "description": "国家卫生健康委设置的全国统一心理援助热线，提供专业便捷的心理健康咨询服务",
+    "availability": "24小时",
+    "url": "tel:12356"
   },
   {
     "name": "紧急情况请拨打110或前往附近医院急诊",

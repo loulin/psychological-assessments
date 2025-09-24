@@ -27,7 +27,14 @@ keys/
 
 # Next.js build outputs
 .next/
+!.next/static/chunks/webpack/
+!.next/static/css/
+!.next/static/media/
 
 # Next.js development files
 .next-env.d.ts
 .next-env.d.ts.map
+
+# Webpack hot update files
+*.webpack.hot-update.json
+*/webpack/*.webpack.hot-update.json

@@ -8,8 +8,8 @@ const findManyMock = vi.fn();
 const prismaMock = {
   exportAuditLog: {
     create: createMock,
-    findMany: findManyMock
-  }
+    findMany: findManyMock,
+  },
 } as unknown as PrismaService;
 
 describe('ExportAuditRepository', () => {
@@ -27,7 +27,7 @@ describe('ExportAuditRepository', () => {
       rangeEnd: new Date('2025-08-31T23:59:59Z'),
       recordCount: 3,
       outputPaths: ['/tmp/export.csv'],
-      checksum: 'abc123'
+      checksum: 'abc123',
     };
 
     const expected = { id: 'audit-1', ...payload };
@@ -44,8 +44,8 @@ describe('ExportAuditRepository', () => {
         recordCount: payload.recordCount,
         outputPaths: payload.outputPaths,
         checksum: payload.checksum,
-        notes: undefined
-      }
+        notes: undefined,
+      },
     });
     expect(result).toEqual(expected);
   });
@@ -60,7 +60,7 @@ describe('ExportAuditRepository', () => {
         rangeEnd: new Date(),
         recordCount: 0,
         outputPaths: [],
-        checksum: 'oops'
+        checksum: 'oops',
       } as never)
     ).rejects.toThrowError(/outputPaths/);
   });
@@ -73,7 +73,7 @@ describe('ExportAuditRepository', () => {
 
     expect(findManyMock).toHaveBeenCalledWith({
       orderBy: { executedAt: 'desc' },
-      take: 5
+      take: 5,
     });
   });
 });

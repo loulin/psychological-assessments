@@ -7,6 +7,11 @@ import {
 } from '@psych-assessments/scoring';
 import { AssessmentForm } from '../../../components/AssessmentForm';
 
+const normalizeBase = (url: string) => (url.endsWith('/') ? url.slice(0, -1) : url);
+const CLIENT_API_BASE = normalizeBase(
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1'
+);
+
 const SUPPORTED_CODES = ['SAS', 'SDS', 'SCL90'] as const;
 
 type SupportedCode = (typeof SUPPORTED_CODES)[number];
@@ -35,7 +40,7 @@ export default async function AssessmentPage({ params }: { params: { code: strin
   const config = loadInstrumentConfig(rawCode as InstrumentCode);
   const questions = config.items.map((id, index) => ({
     id,
-    label: `题目 ${index + 1}`,
+    label: config.questions[id] || `题目 ${index + 1}`,
   }));
 
   return (
@@ -45,8 +50,12 @@ export default async function AssessmentPage({ params }: { params: { code: strin
         name: metadata.name,
         version: metadata.version,
         questions,
+        responseRange: {
+          min: config.responseRange.min,
+          max: config.responseRange.max,
+        },
       }}
-      apiBaseUrl={process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1'}
+      apiBaseUrl={CLIENT_API_BASE}
     />
   );
 }

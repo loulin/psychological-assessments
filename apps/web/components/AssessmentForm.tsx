@@ -17,6 +17,10 @@ type InstrumentDetails = {
   name: string;
   version: string;
   questions: Question[];
+  responseRange: {
+    min: number;
+    max: number;
+  };
 };
 
 type ProfileState = {
@@ -42,9 +46,15 @@ const DEFAULT_PROFILE: ProfileState = {
   age: 25,
 };
 
+const normalizeBase = (value: string) => (value.endsWith('/') ? value.slice(0, -1) : value);
+const BROWSER_BASE_OVERRIDE = process.env.NEXT_PUBLIC_API_BROWSER_BASE_URL;
+
 export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) {
   const router = useRouter();
   const storageKey = useMemo(() => `assessment-${instrument.code}`, [instrument.code]);
+  const [currentStep, setCurrentStep] = useState<
+    'profile' | 'preferences' | 'questions' | 'review'
+  >('profile');
   const [responses, setResponses] = useState<Record<string, number>>({});
   const [profile, setProfile] = useState<ProfileState>(DEFAULT_PROFILE);
   const [prefs, setPrefs] = useAccessibilityPrefs();
@@ -53,6 +63,51 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
   useApplyAccessibility(prefs);
 
+  const optionValues = useMemo(() => {
+    const { min, max } = instrument.responseRange;
+    if (Number.isFinite(min) && Number.isFinite(max) && max >= min) {
+      return Array.from({ length: max - min + 1 }, (_, index) => min + index);
+    }
+    return [1, 2, 3, 4, 5];
+  }, [instrument.responseRange]);
+
+  const allowedValues = useMemo(() => new Set(optionValues), [optionValues]);
+  const gridColumnsClass = optionValues.length >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4';
+
+  const effectiveApiBase = useMemo(() => {
+    if (BROWSER_BASE_OVERRIDE && BROWSER_BASE_OVERRIDE.trim().length > 0) {
+      return normalizeBase(BROWSER_BASE_OVERRIDE.trim());
+    }
+
+    const normalized = normalizeBase(apiBaseUrl);
+
+    if (typeof window === 'undefined') {
+      return normalized;
+    }
+
+    try {
+      const parsed = new URL(normalized);
+      if (parsed.hostname === 'api') {
+        parsed.hostname = window.location.hostname;
+
+        if (parsed.port === '4000') {
+          const fallbackPort = process.env.NEXT_PUBLIC_API_FALLBACK_PORT?.trim();
+          if (fallbackPort) {
+            parsed.port = fallbackPort;
+          } else if (window.location.port === '5003') {
+            parsed.port = '5002';
+          }
+        }
+
+        return normalizeBase(parsed.toString());
+      }
+
+      return normalizeBase(parsed.toString());
+    } catch {
+      return normalized;
+    }
+  }, [apiBaseUrl]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const stored = window.localStorage.getItem(storageKey);
@@ -60,20 +115,39 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
     try {
       const parsed = JSON.parse(stored) as {
-        responses: Record<string, number>;
-        profile: ProfileState;
+        responses?: Record<string, number>;
+        profile?: ProfileState;
+        currentStep?: string;
       };
-      setResponses(parsed.responses ?? {});
+
+      const sanitizedResponses: Record<string, number> = {};
+      Object.entries(parsed.responses ?? {}).forEach(([questionId, value]) => {
+        if (typeof value === 'number' && allowedValues.has(value)) {
+          sanitizedResponses[questionId] = value;
+        }
+      });
+
+      setResponses(sanitizedResponses);
       setProfile(parsed.profile ?? DEFAULT_PROFILE);
+      if (parsed.currentStep) {
+        setCurrentStep(parsed.currentStep as typeof currentStep);
+      }
     } catch (error) {
       console.warn('无法解析本地缓存，已忽略', error);
     }
-  }, [storageKey]);
+  }, [storageKey, allowedValues]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    window.localStorage.setItem(storageKey, JSON.stringify({ responses, profile }));
-  }, [storageKey, responses, profile]);
+    window.localStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        responses,
+        profile,
+        currentStep,
+      })
+    );
+  }, [storageKey, responses, profile, currentStep]);
 
   const answeredCount = instrument.questions.reduce(
     (count, question) => (responses[question.id] ? count + 1 : count),
@@ -82,7 +156,49 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
   const progress = Math.round((answeredCount / instrument.questions.length) * 100);
 
+  const validateProfile = () => {
+    if (!profile.anonymousCode.trim()) {
+      setSubmissionError({ message: '请填写匿名代号' });
+      return false;
+    }
+    if (!profile.age || Number.isNaN(profile.age)) {
+      setSubmissionError({ message: '请填写有效的年龄' });
+      return false;
+    }
+    return true;
+  };
+
+  const isProfileFilled =
+    Boolean(profile.anonymousCode.trim()) && Boolean(profile.age) && !Number.isNaN(profile.age);
+
+  const stepOrder = ['profile', 'preferences', 'questions', 'review'] as const;
+  const currentStepIndex = stepOrder.indexOf(currentStep);
+  const totalSteps = stepOrder.length;
+
+  const nextStep = () => {
+    if (currentStep === 'profile' && !validateProfile()) {
+      return;
+    }
+
+    const nextIndex = currentStepIndex + 1;
+    if (nextIndex < stepOrder.length) {
+      setCurrentStep(stepOrder[nextIndex]);
+      setSubmissionError(null);
+    }
+  };
+
+  const prevStep = () => {
+    const prevIndex = currentStepIndex - 1;
+    if (prevIndex >= 0) {
+      setCurrentStep(stepOrder[prevIndex]);
+      setSubmissionError(null);
+    }
+  };
+
   const handleResponseChange = (questionId: string, value: number) => {
+    if (!allowedValues.has(value)) {
+      return;
+    }
     setResponses((prev) => ({ ...prev, [questionId]: value }));
   };
 
@@ -100,6 +216,16 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       return false;
     }
 
+    const outOfRange = instrument.questions.filter((question) => {
+      const value = responses[question.id];
+      return typeof value === 'number' && !allowedValues.has(value);
+    });
+
+    if (outOfRange.length > 0) {
+      setSubmissionError({ message: '部分题目选项无效，请重新选择。' });
+      return false;
+    }
+
     if (!profile.anonymousCode.trim()) {
       setSubmissionError({ message: '匿名代号不能为空。' });
       return false;
@@ -113,9 +239,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     return true;
   };
 
-  const handleSubmit = async (event: React.FormEvent) => {
-    event.preventDefault();
-
+  const handleSubmit = async () => {
     if (!validateBeforeSubmit()) {
       return;
     }
@@ -124,18 +248,21 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     setSubmissionError(null);
 
     try {
-      const response = await fetch(`${apiBaseUrl}/assessments/${instrument.code}/submissions`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          instrumentVersion: instrument.version,
-          responses,
-          profile,
-        }),
-      });
+      const response = await fetch(
+        `${effectiveApiBase}/assessments/${instrument.code}/submissions`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            instrumentVersion: instrument.version,
+            responses,
+            profile,
+          }),
+        }
+      );
 
       if (response.status === 409) {
         setSubmissionError({ message: '您已提交过本次测评，请等待后台处理。' });
@@ -159,181 +286,379 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
   };
 
+  const renderStepIndicator = () => (
+    <div className="card">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-xl font-semibold text-white">{instrument.name}</h1>
+        <div className="text-sm text-slate-400">
+          {currentStepIndex + 1} / {totalSteps}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 mb-4">
+        {stepOrder.map((step, index) => (
+          <div key={step} className="flex items-center flex-1">
+            <div
+              className={`
+              w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium
+              ${
+                index <= currentStepIndex ? 'bg-blue-500 text-white' : 'bg-slate-600 text-slate-400'
+              }
+            `}
+            >
+              {index + 1}
+            </div>
+            {index < stepOrder.length - 1 && (
+              <div
+                className={`
+                flex-1 h-0.5 mx-2
+                ${index < currentStepIndex ? 'bg-blue-500' : 'bg-slate-600'}
+              `}
+              />
+            )}
+          </div>
+        ))}
+      </div>
+
+      <div className="text-sm text-slate-300">
+        {currentStep === 'profile' && '基本信息'}
+        {currentStep === 'preferences' && '无障碍设置'}
+        {currentStep === 'questions' &&
+          `测评问题 (${answeredCount}/${instrument.questions.length})`}
+        {currentStep === 'review' && '确认提交'}
+      </div>
+
+      {currentStep === 'questions' && (
+        <div className="mt-3">
+          <div className="w-full bg-slate-600 rounded-full h-2">
+            <div
+              className="bg-blue-500 h-2 rounded-full transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <form
-      className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-10"
-      onSubmit={handleSubmit}
-    >
-      <header className="card" aria-labelledby="assessment-title">
-        <div className="card-header">
-          <div>
-            <div className="badge">匿名测评</div>
-            <h1 id="assessment-title" className="mt-2 text-2xl font-semibold">
-              {instrument.name}
-            </h1>
-            <p className="mt-2 text-sm text-slate-300">
-              共有 {instrument.questions.length} 题，请根据最近一周的实际感受作答。
-            </p>
-            <div className="mt-4 text-sm text-slate-300">
-              已完成 {answeredCount}/{instrument.questions.length} 题（{progress}%）
+    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
+      {renderStepIndicator()}
+
+      {currentStep === 'profile' && (
+        <section className="card">
+          <h2 className="text-lg font-semibold text-white mb-4">基本信息</h2>
+          <div className="space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">
+                匿名代号 <span className="text-red-400">*</span>
+              </span>
+              <input
+                required
+                type="text"
+                value={profile.anonymousCode}
+                onChange={(event) => handleProfileChange('anonymousCode', event.target.value)}
+                placeholder="用于识别重复提交"
+                className="w-full"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">
+                年龄 <span className="text-red-400">*</span>
+              </span>
+              <input
+                required
+                type="number"
+                min={18}
+                max={120}
+                value={profile.age}
+                onChange={(event) => {
+                  const value = Number(event.target.value);
+                  handleProfileChange('age', Number.isNaN(value) ? 0 : value);
+                }}
+                className="w-full"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">
+                性别 <span className="text-red-400">*</span>
+              </span>
+              <select
+                value={profile.gender}
+                onChange={(event) =>
+                  handleProfileChange('gender', event.target.value as ProfileState['gender'])
+                }
+                className="w-full"
+              >
+                <option value="male">男性</option>
+                <option value="female">女性</option>
+                <option value="other">其他 / 不愿透露</option>
+              </select>
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">
+                教育程度（选填）
+              </span>
+              <input
+                type="text"
+                value={profile.educationLevel ?? ''}
+                onChange={(event) =>
+                  handleProfileChange('educationLevel', event.target.value || undefined)
+                }
+                placeholder="如：本科、研究生等"
+                className="w-full"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">
+                婚姻状况（选填）
+              </span>
+              <input
+                type="text"
+                value={profile.maritalStatus ?? ''}
+                onChange={(event) =>
+                  handleProfileChange('maritalStatus', event.target.value || undefined)
+                }
+                placeholder="如：单身、已婚、离异等"
+                className="w-full"
+              />
+            </label>
+          </div>
+        </section>
+      )}
+
+      {currentStep === 'preferences' && (
+        <section className="card">
+          <h2 className="text-lg font-semibold text-white mb-4">无障碍设置</h2>
+          <div className="space-y-4">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300 mb-2 block">文字大小</span>
+              <select
+                value={prefs.textScale}
+                onChange={(event) =>
+                  setPrefs({ ...prefs, textScale: event.target.value as typeof prefs.textScale })
+                }
+                className="w-full"
+              >
+                <option value="normal">标准大小</option>
+                <option value="large">大字体</option>
+              </select>
+            </label>
+
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={prefs.highContrast}
+                onChange={(event) => setPrefs({ ...prefs, highContrast: event.target.checked })}
+                className="w-5 h-5"
+              />
+              <span className="text-sm text-slate-300">启用高对比度模式</span>
+            </label>
+
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                checked={prefs.crisisShortcut}
+                onChange={(event) => setPrefs({ ...prefs, crisisShortcut: event.target.checked })}
+                className="w-5 h-5"
+              />
+              <span className="text-sm text-slate-300">在首页显示危机资源快捷入口</span>
+            </label>
+          </div>
+        </section>
+      )}
+
+      {currentStep === 'questions' && (
+        <section className="space-y-4">
+          {instrument.questions.map((question, index) => (
+            <div key={question.id} className="card">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="flex-1">
+                  <div className="text-sm text-slate-400 mb-2">
+                    问题 {index + 1} / {instrument.questions.length}
+                  </div>
+                  <h3 className="text-base font-medium text-white leading-relaxed">
+                    {question.label}
+                  </h3>
+                </div>
+                {responses[question.id] && (
+                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      className="text-green-400"
+                    >
+                      <polyline points="20,6 9,17 4,12" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+
+              <div className={`grid grid-cols-2 gap-2 ${gridColumnsClass}`}>
+                {optionValues.map((score) => (
+                  <label key={score} className="block cursor-pointer">
+                    <input
+                      type="radio"
+                      name={question.id}
+                      value={score}
+                      checked={responses[question.id] === score}
+                      onChange={() => handleResponseChange(question.id, score)}
+                      className="sr-only"
+                    />
+                    <div
+                      className={`
+                      flex h-12 items-center justify-center rounded-xl border-2 text-sm font-medium transition-all
+                      ${
+                        responses[question.id] === score
+                          ? 'border-blue-500 bg-blue-500/20 text-blue-300'
+                          : 'border-slate-600 text-slate-400 hover:border-slate-500 hover:bg-slate-600/30'
+                      }
+                    `}
+                    >
+                      {score}
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              <div className="mt-3 flex justify-between text-xs text-slate-400">
+                <span aria-hidden="true">从不</span>
+                <span aria-hidden="true">总是</span>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {currentStep === 'review' && (
+        <section className="card">
+          <h2 className="text-lg font-semibold text-white mb-4">确认提交</h2>
+          <div className="space-y-4">
+            <div className="bg-slate-700/50 rounded-lg p-4">
+              <h3 className="font-medium text-white mb-2">基本信息</h3>
+              <div className="text-sm text-slate-300 space-y-1">
+                <p>匿名代号：{profile.anonymousCode}</p>
+                <p>年龄：{profile.age} 岁</p>
+                <p>
+                  性别：
+                  {profile.gender === 'male'
+                    ? '男性'
+                    : profile.gender === 'female'
+                      ? '女性'
+                      : '其他'}
+                </p>
+                {profile.educationLevel && <p>教育程度：{profile.educationLevel}</p>}
+                {profile.maritalStatus && <p>婚姻状况：{profile.maritalStatus}</p>}
+              </div>
+            </div>
+
+            <div className="bg-slate-700/50 rounded-lg p-4">
+              <h3 className="font-medium text-white mb-2">测评进度</h3>
+              <div className="text-sm text-slate-300">
+                已完成 {answeredCount} / {instrument.questions.length} 题 ({progress}%)
+              </div>
+            </div>
+
+            {answeredCount < instrument.questions.length && (
+              <div className="bg-amber-900/20 border border-amber-500/50 rounded-lg p-4">
+                <div className="flex items-center gap-2 text-amber-300">
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                  <span className="text-sm font-medium">
+                    还有 {instrument.questions.length - answeredCount} 题未完成
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {submissionError && (
+        <div className="card border border-rose-500/50 bg-rose-950/40" role="alert">
+          <div className="flex items-center gap-3">
+            <div className="flex-shrink-0 w-8 h-8 rounded-full bg-rose-500/20 flex items-center justify-center">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="text-rose-400"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="15" y1="9" x2="9" y2="15" />
+                <line x1="9" y1="9" x2="15" y2="15" />
+              </svg>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm text-rose-200">{submissionError.message}</p>
             </div>
           </div>
         </div>
-      </header>
-
-      <section className="card">
-        <h2 className="text-lg font-semibold">无障碍偏好</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <label className="flex flex-col text-sm">
-            <span>文字大小</span>
-            <select
-              value={prefs.textScale}
-              onChange={(event) =>
-                setPrefs({ ...prefs, textScale: event.target.value as typeof prefs.textScale })
-              }
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            >
-              <option value="normal">标准</option>
-              <option value="large">放大</option>
-            </select>
-          </label>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={prefs.highContrast}
-              onChange={(event) => setPrefs({ ...prefs, highContrast: event.target.checked })}
-              className="h-4 w-4 accent-sky-400"
-            />
-            高对比度模式
-          </label>
-
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={prefs.crisisShortcut}
-              onChange={(event) => setPrefs({ ...prefs, crisisShortcut: event.target.checked })}
-              className="h-4 w-4 accent-sky-400"
-            />
-            首页显示危机资源捷径
-          </label>
-        </div>
-      </section>
-
-      <section className="card">
-        <h2 className="text-lg font-semibold">作答人信息</h2>
-        <div className="mt-4 flex flex-col gap-4">
-          <label className="flex flex-col text-sm">
-            <span>匿名代号（用于重复识别）</span>
-            <input
-              required
-              type="text"
-              value={profile.anonymousCode}
-              onChange={(event) => handleProfileChange('anonymousCode', event.target.value)}
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col text-sm">
-            <span>年龄</span>
-            <input
-              required
-              type="number"
-              min={18}
-              max={120}
-              value={profile.age}
-              onChange={(event) => {
-                const value = Number(event.target.value);
-                handleProfileChange('age', Number.isNaN(value) ? 0 : value);
-              }}
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col text-sm">
-            <span>性别</span>
-            <select
-              value={profile.gender}
-              onChange={(event) =>
-                handleProfileChange('gender', event.target.value as ProfileState['gender'])
-              }
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            >
-              <option value="male">男性</option>
-              <option value="female">女性</option>
-              <option value="other">其他 / 不愿透露</option>
-            </select>
-          </label>
-
-          <label className="flex flex-col text-sm">
-            <span>教育程度（选填）</span>
-            <input
-              type="text"
-              value={profile.educationLevel ?? ''}
-              onChange={(event) =>
-                handleProfileChange('educationLevel', event.target.value || undefined)
-              }
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </label>
-
-          <label className="flex flex-col text-sm">
-            <span>婚姻状况（选填）</span>
-            <input
-              type="text"
-              value={profile.maritalStatus ?? ''}
-              onChange={(event) =>
-                handleProfileChange('maritalStatus', event.target.value || undefined)
-              }
-              className="mt-1 rounded-md border border-slate-600 bg-slate-900 p-2 text-slate-100 focus:border-sky-400 focus:outline-none"
-            />
-          </label>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4" aria-live="polite">
-        {instrument.questions.map((question) => (
-          <fieldset key={question.id} className="card">
-            <legend className="mb-3 font-semibold">{question.label}</legend>
-            <div className="flex justify-between gap-2 text-sm text-slate-200">
-              {[1, 2, 3, 4, 5].map((score) => (
-                <label key={score} className="flex flex-1 flex-col items-center gap-2">
-                  <span className="text-xs">{score}</span>
-                  <input
-                    type="radio"
-                    name={question.id}
-                    value={score}
-                    checked={responses[question.id] === score}
-                    onChange={() => handleResponseChange(question.id, score)}
-                    className="h-5 w-5 accent-sky-400"
-                    aria-checked={responses[question.id] === score}
-                  />
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-      </section>
-
-      {submissionError && (
-        <div
-          className="card border border-rose-500 bg-rose-950/40 text-sm text-rose-200"
-          role="alert"
-        >
-          {submissionError.message}
-        </div>
       )}
 
-      <div className="sticky bottom-6 flex justify-end">
-        <button
-          type="submit"
-          className="button-primary"
-          disabled={isSubmitting}
-          aria-busy={isSubmitting}
-        >
-          {isSubmitting ? '提交中...' : '提交量表'}
-        </button>
+      <div className="sticky bottom-6 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent pt-6">
+        <div className="flex gap-3">
+          {currentStepIndex > 0 && (
+            <button
+              type="button"
+              onClick={prevStep}
+              className="button-secondary flex-1"
+              disabled={isSubmitting}
+            >
+              上一步
+            </button>
+          )}
+
+          {currentStep === 'review' ? (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              className="button-primary flex-1"
+              disabled={isSubmitting || answeredCount < instrument.questions.length}
+              aria-busy={isSubmitting}
+            >
+              {isSubmitting ? (
+                <div className="flex items-center gap-2">
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <span>提交中...</span>
+                </div>
+              ) : (
+                '确认提交'
+              )}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={nextStep}
+              className="button-primary flex-1"
+              disabled={currentStep === 'profile' && !isProfileFilled}
+            >
+              {currentStep === 'questions' ? '下一步：确认' : '下一步'}
+            </button>
+          )}
+        </div>
       </div>
-    </form>
+    </div>
   );
 }

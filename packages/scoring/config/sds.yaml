@@ -1,5 +1,5 @@
 code: SDS
-name: Self-Rating Depression Scale
+name: 抑郁自评量表
 version: CN-2020
 algorithmVersion: SDS_V1
 responseRange:
