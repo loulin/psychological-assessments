@@ -1,0 +1,183 @@
+openapi: 3.1.0
+title: WeChat Session Verification API
+version: 0.1.0
+servers:
+  - url: https://api.example.com
+    description: Production (WeChat message server callback)
+  - url: https://staging-api.example.com
+    description: Staging
+paths:
+  /wechat/official-account/events:
+    post:
+      summary: Handle WeChat订阅号事件
+      description: 接收 WeChat 平台推送的关注或文本事件，根据 openid 下发一次性免密链接。
+      tags:
+        - wechat
+      requestBody:
+        required: true
+        content:
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/WeChatEvent'
+      responses:
+        '200':
+          description: 返回给 WeChat 的文本消息，包含验证链接或提示文案。
+          content:
+            application/xml:
+              schema:
+                $ref: '#/components/schemas/WeChatTextResponse'
+        '400':
+          description: 无法解析消息或缺少 openid。
+        '429':
+          description: 当前 openid 请求过于频繁，提示稍后重试。
+        '500':
+          description: 内部错误，WeChat 将重试推送。
+  /wechat/session/consume:
+    post:
+      summary: 一次性免密链接消费
+      description: 用户点击链接后，前端将 token 提交到该接口完成 openid 认证并写入缓存。
+      tags:
+        - session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                token:
+                  type: string
+                  description: 链接中的一次性 token。
+                deviceFingerprint:
+                  type: string
+                  nullable: true
+                  description: 前端可选上传设备指纹辅助风控。
+              required:
+                - token
+      responses:
+        '200':
+          description: 验证成功，返回会话信息。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionSuccess'
+        '400':
+          description: token 缺失或格式错误。
+        '401':
+          description: token 已过期或不匹配。
+        '410':
+          description: token 已被消费。
+        '423':
+          description: openid 被锁定，需要人工处理。
+        '500':
+          description: 服务内部错误。
+  /wechat/session/status:
+    get:
+      summary: 查询缓存认证状态
+      description: 前端在保留链接场景下调用，确认当前 openid 的缓存状态并返回量表入口。
+      tags:
+        - session
+      parameters:
+        - in: query
+          name: token
+          schema:
+            type: string
+          required: true
+          description: 原链接中的 token，用于定位 openid。
+      responses:
+        '200':
+          description: 返回缓存状态。
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionStatus'
+        '401':
+          description: 缓存不存在或已过期。
+        '410':
+          description: token 对应的缓存被撤销。
+        '500':
+          description: 服务内部错误。
+components:
+  schemas:
+    WeChatEvent:
+      type: object
+      properties:
+        ToUserName:
+          type: string
+        FromUserName:
+          type: string
+          description: openid
+        MsgType:
+          type: string
+          enum: [text, event]
+        Event:
+          type: string
+          enum: [subscribe]
+          nullable: true
+        Content:
+          type: string
+          nullable: true
+        CreateTime:
+          type: integer
+      required:
+        - ToUserName
+        - FromUserName
+        - MsgType
+        - CreateTime
+    WeChatTextResponse:
+      type: object
+      properties:
+        ToUserName:
+          type: string
+        FromUserName:
+          type: string
+        CreateTime:
+          type: integer
+        MsgType:
+          type: string
+          enum: [text]
+        Content:
+          type: string
+      required:
+        - ToUserName
+        - FromUserName
+        - CreateTime
+        - MsgType
+        - Content
+    SessionSuccess:
+      type: object
+      properties:
+        openid:
+          type: string
+          description: 已验证的用户标识（仅限服务器端使用，可在响应中省略或屏蔽）。
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          description: 30 天缓存到期时间。
+        redirectPath:
+          type: string
+          description: 验证完成后前端跳转路径。
+        consentRequired:
+          type: boolean
+          description: 是否需要重新呈现同意页面。
+      required:
+        - sessionExpiresAt
+        - redirectPath
+        - consentRequired
+    SessionStatus:
+      type: object
+      properties:
+        cacheValid:
+          type: boolean
+        sessionExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        redirectPath:
+          type: string
+        needsReverify:
+          type: boolean
+      required:
+        - cacheValid
+        - redirectPath
+        - needsReverify

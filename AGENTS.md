@@ -7,6 +7,8 @@ Auto-generated from feature plans. Last updated: 2025-09-23
 - NestJS 10（REST API、调度、命令）
 - MongoDB Atlas（客户端字段级加密 via mongodb-client-encryption）
 - Shared packages: scoring (YAML 配置 → 纯函数)、ui (WeUI + Tailwind)、config (Zod schema)
+- TypeScript 5.x（NestJS 10 + Next.js 14） + NestJS 消息处理模块、WeChat 官方账号回调、Next.js App Router、mongodb-client-encryption (002-openid-session-openid)
+- MongoDB Atlas（字段级加密集合，用于令牌与缓存） (002-openid-session-openid)
 
 ## Project Structure
 ```
@@ -39,6 +41,8 @@ scripts/
 - CSS 使用 Tailwind + WeUI，保持 WCAG 2.2 AA 可访问性
 
 ## Recent Changes
+- 002-openid-session-openid: Added TypeScript 5.x（NestJS 10 + Next.js 14） + NestJS 消息处理模块、WeChat 官方账号回调、Next.js App Router、mongodb-client-encryption
+- 002-openid-session-openid: Added [if applicable, e.g., PostgreSQL, CoreData, files or N/A]
 - 001-web-sas-sds: 切换技术栈至 Next.js + NestJS + MongoDB (FLE)，新增 scoring 共用包与脚本清单
 
 <!-- MANUAL ADDITIONS START -->
