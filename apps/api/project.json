@@ -28,6 +28,13 @@
         "noErrorOnUnmatchedPattern": true
       }
     },
+    "test": {
+      "executor": "nx:run-commands",
+      "outputs": [],
+      "options": {
+        "command": "pnpm vitest run --config vitest.config.mts"
+      }
+    },
     "format": {
       "executor": "nx:run-commands",
       "options": {

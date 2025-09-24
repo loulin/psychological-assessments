@@ -34,7 +34,8 @@ const METADATA_WHITELIST = new Set([
   'ttlSeconds',
   'errorCode',
   'reason',
-  'cacheState'
+  'cacheState',
+  'count'
 ]);
 
 function filterMetadata(metadata: Record<string, unknown> | undefined) {

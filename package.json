@@ -19,6 +19,7 @@
     "@prisma/client": "^6.16.2",
     "@types/cookie-parser": "1.4.7",
     "@willsoto/nestjs-prometheus": "5.1.1",
+    "body-parser": "^2.2.0",
     "cookie-parser": "1.4.7",
     "fast-xml-parser": "^5.2.5",
     "mongodb": "6.9.0",
@@ -83,6 +84,7 @@
     "tsconfig-paths": "^4.2.0",
     "tsx": "4.19.1",
     "typescript": "5.4.5",
+    "vite-tsconfig-paths": "^5.1.4",
     "vitest": "^3.2.4"
   }
 }

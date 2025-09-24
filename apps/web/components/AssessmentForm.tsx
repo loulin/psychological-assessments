@@ -65,12 +65,12 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   useApplyAccessibility(prefs);
 
   const optionValues = useMemo(() => {
-    const { min, max } = instrument.responseRange;
+    const { min = 1, max = 5 } = instrument.responseRange ?? {};
     if (Number.isFinite(min) && Number.isFinite(max) && max >= min) {
       return Array.from({ length: max - min + 1 }, (_, index) => min + index);
     }
     return [1, 2, 3, 4, 5];
-  }, [instrument.responseRange]);
+  }, [instrument.responseRange, instrument.code]);
 
   const allowedValues = useMemo(() => new Set(optionValues), [optionValues]);
   const gridColumnsClass = optionValues.length >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4';

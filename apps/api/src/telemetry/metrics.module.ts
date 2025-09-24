@@ -22,6 +22,26 @@ const metricsProviders = [
     help: 'Total number of API requests',
     labelNames: ['method', 'path'],
   }),
+  makeCounterProvider({
+    name: 'wechat_session_tokens_generated_total',
+    help: 'Total number of WeChat session tokens generated',
+    labelNames: ['channel'],
+  }),
+  makeCounterProvider({
+    name: 'wechat_session_consume_outcome_total',
+    help: 'WeChat session consume outcomes',
+    labelNames: ['outcome'],
+  }),
+  makeCounterProvider({
+    name: 'wechat_session_status_outcome_total',
+    help: 'WeChat session status outcomes',
+    labelNames: ['outcome'],
+  }),
+  makeCounterProvider({
+    name: 'wechat_session_errors_total',
+    help: 'WeChat session error events grouped by reason',
+    labelNames: ['reason'],
+  }),
 ];
 
 @Module({

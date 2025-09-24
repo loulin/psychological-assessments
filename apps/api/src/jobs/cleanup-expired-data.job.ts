@@ -69,6 +69,7 @@ export class CleanupExpiredDataJob {
 
     await this.cleanupParticipants(participantIds);
     await this.recordAudit(submissionIds.length, scoreDeletion.count);
+    await this.cleanupWechatSessions();
   }
 
   private async cleanupParticipants(participantIds: string[]): Promise<void> {
@@ -117,5 +118,49 @@ export class CleanupExpiredDataJob {
         notes: 'RETENTION_PURGE',
       },
     });
+  }
+
+  private async cleanupWechatSessions(): Promise<void> {
+    const now = new Date();
+
+    const expiredTokens = await this.prisma.verificationToken.deleteMany({
+      where: {
+        expiresAt: {
+          lt: now,
+        },
+      },
+    });
+
+    const expiredCaches = await this.prisma.identityCache.deleteMany({
+      where: {
+        expiresAt: {
+          lt: now,
+        },
+      },
+    });
+
+    if (expiredTokens.count > 0) {
+      this.logger.log(`已清理 ${expiredTokens.count} 条过期验证令牌`);
+      this.eventsLogger.logWeChatSession({
+        eventType: 'token.expired',
+        severity: 'info',
+        metadata: {
+          reason: 'ttl_cleanup',
+          count: expiredTokens.count,
+        },
+      });
+    }
+
+    if (expiredCaches.count > 0) {
+      this.logger.log(`已删除 ${expiredCaches.count} 条过期身份缓存`);
+      this.eventsLogger.logWeChatSession({
+        eventType: 'cache.miss',
+        severity: 'info',
+        metadata: {
+          reason: 'ttl_cleanup',
+          count: expiredCaches.count,
+        },
+      });
+    }
   }
 }

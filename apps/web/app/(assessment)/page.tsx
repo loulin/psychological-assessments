@@ -94,7 +94,7 @@ async function fetchSubmissionStatus(token: string | undefined): Promise<Submiss
 export default async function AssessmentHomePage({
   searchParams,
 }: {
-  searchParams?: { auth?: string };
+  searchParams?: { auth?: string; session?: string };
 }) {
   const consentMarkdown = await loadConsentMarkdown();
   const cookieStore = cookies();
@@ -106,82 +106,120 @@ export default async function AssessmentHomePage({
   ]);
 
   const completedCodes = new Set(status?.instrumentCodes ?? []);
+  const skipConsentHero = Boolean(
+    token && (searchParams?.session === 'cache' || searchParams?.session === 'verified')
+  );
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
-      <header className={uiStyles.card} aria-labelledby="hero-title">
-        <div className={uiStyles.cardHeader}>
-          <div className="flex-1">
-            <div className={uiStyles.badge}>匿名测评</div>
-            <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
-              心理量表测评
-            </h1>
-            <p className="mt-3 text-base text-slate-300 leading-relaxed">
-              专业的心理健康评估工具，通过标准化量表了解您的情绪状态
-            </p>
-            <div className="mt-4 flex items-center gap-2 text-sm text-slate-400">
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 6v6l4 2" />
-              </svg>
-              <span>约 5-15 分钟</span>
-              <span className="mx-2">•</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <circle cx="12" cy="16" r="1" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-              <span>数据加密保护</span>
+      {!skipConsentHero ? (
+        <header className={uiStyles.card} aria-labelledby="hero-title">
+          <div className={uiStyles.cardHeader}>
+            <div className="flex-1">
+              <div className={uiStyles.badge}>匿名测评</div>
+              <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
+                心理量表测评
+              </h1>
+              <p className="mt-3 text-base text-slate-300 leading-relaxed">
+                专业的心理健康评估工具，通过标准化量表了解您的情绪状态
+              </p>
+              <div className="mt-4 flex items-center gap-2 text-sm text-slate-400">
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+                <span>约 5-15 分钟</span>
+                <span className="mx-2">•</span>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <circle cx="12" cy="16" r="1" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>数据加密保护</span>
+              </div>
+            </div>
+            <div className="flex-shrink-0">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center backdrop-blur-sm">
+                <svg
+                  width="32"
+                  height="32"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  className="text-blue-400"
+                >
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <circle cx="12" cy="19" r="3" />
+                </svg>
+              </div>
             </div>
           </div>
-          <div className="flex-shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center backdrop-blur-sm">
-              <svg
-                width="32"
-                height="32"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                className="text-blue-400"
+          <div className={uiStyles.cardActions}>
+            {token ? (
+              <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="查看可用量表">
+                开始测评
+              </a>
+            ) : (
+              <Link
+                href="/api/wechat/callback?code=mock"
+                className={`${uiStyles.buttonPrimary} w-full`}
+                aria-label="微信授权后开始测评"
               >
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                <circle cx="12" cy="19" r="3" />
-              </svg>
+                微信授权开始
+              </Link>
+            )}
+          </div>
+        </header>
+      ) : (
+        <section className={`${uiStyles.card} bg-emerald-500/10 border border-emerald-400/30`}>
+          <div className={uiStyles.cardHeader}>
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  className="text-emerald-300"
+                >
+                  <path d="M9 12l2 2 4-4" />
+                  <circle cx="12" cy="12" r="10" />
+                </svg>
+              </div>
+              <div className="flex-1">
+                <p className="text-sm text-emerald-200">已为你自动完成身份验证</p>
+                <h1 className="mt-1 text-2xl font-semibold text-white">欢迎回来</h1>
+                <p className="mt-2 text-sm text-emerald-100">
+                  你可以直接选择下方量表继续测评，隐私说明与危机提示仍可随时查看。
+                </p>
+              </div>
             </div>
           </div>
-        </div>
-        <div className={uiStyles.cardActions}>
-          {token ? (
-            <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="查看可用量表">
-              开始测评
+          <div className={uiStyles.cardActions}>
+            <a href="#available" className={`${uiStyles.buttonPrimary} w-full`} aria-label="跳转至量表列表">
+              立即进入量表
             </a>
-          ) : (
-            <Link
-              href="/api/wechat/callback?code=mock"
-              className={`${uiStyles.buttonPrimary} w-full`}
-              aria-label="微信授权后开始测评"
-            >
-              微信授权开始
-            </Link>
-          )}
-        </div>
-      </header>
+          </div>
+        </section>
+      )}
 
       <CrisisShortcut />
 

@@ -79,3 +79,53 @@ model InstrumentCatalog {
   references  String[]
   updatedAt   DateTime @updatedAt @map("updated_at")
 }
+
+model VerificationToken {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  tokenId           String   @map("token_id")
+  tokenHash         String   @map("token_hash")
+  openid            Bytes
+  openidHash        String   @map("openid_hash")
+  expiresAt         DateTime @map("expires_at")
+  consumedAt        DateTime? @map("consumed_at")
+  channel           String
+  redirectPath      String    @map("redirect_path")
+  deviceFingerprint String?  @map("device_fingerprint")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@unique([tokenId], map: "uk_verification_token_token_id")
+  @@index([openidHash, consumedAt], map: "idx_verification_token_openid_consumed")
+  @@index([expiresAt], map: "idx_verification_token_expires_at")
+}
+
+model IdentityCache {
+  id               String   @id @default(auto()) @map("_id") @db.ObjectId
+  openid           Bytes
+  openidHash       String   @unique @map("openid_hash")
+  verifiedAt       DateTime @map("verified_at")
+  expiresAt        DateTime @map("expires_at")
+  lastAccessedAt   DateTime? @map("last_accessed_at")
+  revocationReason String?  @map("revocation_reason")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([expiresAt], map: "idx_identity_cache_expires_at")
+}
+
+model VerificationAudit {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  eventId    String   @map("event_id")
+  openid     Bytes? 
+  openidHash String?  @map("openid_hash")
+  eventType  String   @map("event_type")
+  severity   String
+  tokenId    String?  @map("token_id")
+  metadata   Json?
+  timestamp  DateTime @default(now())
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@unique([eventId], map: "uk_verification_audit_event_id")
+  @@index([eventType, timestamp], map: "idx_verification_audit_event_time")
+  @@index([openidHash, timestamp], map: "idx_verification_audit_openid_time")
+}

@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import bodyParser from 'body-parser';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
 
@@ -19,6 +20,7 @@ async function bootstrap() {
     },
     credentials: true,
   });
+  app.use(bodyParser.text({ type: ['application/xml', 'text/xml'] }));
   app.use(cookieParser());
   app.setGlobalPrefix('api/v1');
   const port = process.env.API_PORT ? Number(process.env.API_PORT) : 4000;
