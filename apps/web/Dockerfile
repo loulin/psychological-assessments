@@ -1,13 +1,6 @@
 FROM node:20-bookworm-slim AS base
-ENV http_proxy=
-ENV https_proxy=
-ENV HTTP_PROXY=
-ENV HTTPS_PROXY=
-ENV all_proxy=
-ENV ALL_PROXY=
 WORKDIR /workspace
 COPY .npmrc ./
-RUN npm config delete proxy && npm config delete https-proxy && npm config delete http-proxy || true
 RUN npm install -g pnpm@10.12.4
 
 FROM base AS deps
@@ -25,18 +18,12 @@ COPY apps/web ./apps/web
 RUN pnpm exec nx build web --configuration=production
 
 FROM node:20-bookworm-slim AS runtime
-ENV http_proxy=
-ENV https_proxy=
-ENV HTTP_PROXY=
-ENV HTTPS_PROXY=
-ENV all_proxy=
-ENV ALL_PROXY=
 ENV NODE_ENV=production
-ENV PORT=5012
+ENV PORT=3000
 WORKDIR /app
 COPY --from=build /workspace/apps/web/.next/standalone ./
 COPY --from=build /workspace/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /workspace/apps/web/public ./apps/web/public
 COPY --from=build /workspace/packages/scoring/config ./packages/scoring/config
-EXPOSE 5012
+EXPOSE 3000
 CMD ["node", "apps/web/server.js"]

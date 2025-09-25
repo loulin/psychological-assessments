@@ -7,7 +7,7 @@
 ## 1. 发布概览
 - 服务组成：NestJS API（`apps/api`）、Next.js H5（`apps/web`）、MongoDB（Docker 容器副本集，支持字段级加密）、Prometheus 指标端点。
 - 构建方式：在目标服务器或发布机本地执行 `docker build`，不依赖远程镜像仓库。
-- 运行方式：`docker-compose.prod.yml`（同目录）负责编排 Mongo、API、Web 三个服务；Nginx 运行在宿主机，由 `certbot --nginx` 自动配置 HTTPS。API 对外监听 5010 端口，Web 对外监听 5012 端口，域名：`assessments.ourdrs.com`。
+- 运行方式：`docker-compose.prod.yml`（同目录）负责编排 Mongo、API、Web 三个服务；Nginx 运行在宿主机，由 `certbot --nginx` 自动配置 HTTPS。API 对外监听 4000 端口，Web 对外监听 3000 端口，域名：`assessments.ourdrs.com`。
 - 外部依赖：微信公众号服务器配置/网页授权、MongoDB FLE 主密钥、服务器公网 IP 白名单。
 
 ---
@@ -36,38 +36,38 @@ chmod 600 ./secrets/master-key.bin
 ```
 > API 服务通过 `ENCRYPTION_KEY_PATH` 引用该文件；在 Compose 中以只读方式挂载到 `/app/keys/master-key.bin`。
 
-### 3.2 API 环境变量模板（`env/api.prod.env`）
-> 校验规则参考 `packages/config/src/env.schema.ts`。
+### 3.2 统一环境变量模板（`.env`）
+> Compose 会自动读取根目录 `.env`，API 与 Web 服务公用同一份配置。校验规则参考 `packages/config/src/env.schema.ts`。
 ```dotenv
+# 运行模式 & 对外端口
 NODE_ENV=production
-API_PORT=5010
-EXPORT_OPERATOR=prod-operator
+NX_DAEMON=false
+API_HOST_PORT=4000
+WEB_HOST_PORT=3000
+
+# 数据库与加密
 MONGODB_URI=mongodb://mongo:27017/assessments?replicaSet=rs0
 MONGODB_KEY_VAULT_NAMESPACE=assessments.__keyVault
+MONGODB_FLE_DISABLED=false
 ENCRYPTION_KEY_PATH=/app/keys/master-key.bin
 OPENID_HMAC_SECRET=<至少32位随机字符串>
 SESSION_COOKIE_SECRET=<至少32位随机字符串>
-MONGODB_FLE_DISABLED=false
+EXPORT_OPERATOR=prod-operator
+CORS_ALLOWED_ORIGINS=https://assessments.ourdrs.com
+
+# 微信公众号配置
 WECHAT_APP_ID=<微信AppId>
 WECHAT_APP_SECRET=<微信AppSecret>
-WECHAT_OAUTH_REDIRECT_URI=https://assessments.ourdrs.com/wechat/callback
+WECHAT_OAUTH_REDIRECT_URI=https://assessments.ourdrs.com/api/wechat/callback
 WECHAT_MESSAGE_TOKEN=<微信消息Token>
 WECHAT_ENCODING_AES_KEY=<43位Base64字符串>
 WECHAT_SESSION_REDIRECT_BASE=https://assessments.ourdrs.com/wechat/session
-NEXT_PUBLIC_API_BASE_URL=https://assessments.ourdrs.com/api/v1
-NEXT_PUBLIC_SUPPORT_EMAIL=support@example.com
-NEXT_PUBLIC_CRISIS_HOTLINE=https://www.example.org/crisis
-CORS_ALLOWED_ORIGINS=https://assessments.ourdrs.com
-```
 
-### 3.3 Web 环境变量（Compose 内覆盖）
-```dotenv
+# 前端与 SSR 使用的 API 地址
 NEXT_PUBLIC_API_BASE_URL=https://assessments.ourdrs.com/api/v1
 NEXT_PUBLIC_API_BROWSER_BASE_URL=https://assessments.ourdrs.com/api/v1
-INTERNAL_API_BASE_URL=http://api:5010/api/v1
+INTERNAL_API_BASE_URL=http://api:4000/api/v1
 NEXT_PUBLIC_SUPPORT_EMAIL=support@example.com
-NEXT_PUBLIC_CRISIS_HOTLINE=https://www.example.org/crisis
-PORT=5012
 ```
 
 ---
@@ -120,14 +120,14 @@ server {
   client_max_body_size 2m;
 
   location /api/ {
-    proxy_pass http://127.0.0.1:5010;
+    proxy_pass http://127.0.0.1:4000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto http;
   }
 
   location / {
-    proxy_pass http://127.0.0.1:5012;
+    proxy_pass http://127.0.0.1:3000;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;
     proxy_set_header X-Forwarded-Proto http;
@@ -135,7 +135,7 @@ server {
 }
 ```
 - 部署后执行 `certbot --nginx -d assessments.ourdrs.com`，certbot 会自动补充 HTTPS 配置与 301 跳转，可视情况启用 HSTS、OCSP Stapling 等安全增强。
-- 若将 Nginx 以容器形式运行，需把 `proxy_pass` 地址改为 `http://web:5012`、`http://api:5010` 并将容器加入 `app` 网络。
+- 若将 Nginx 以容器形式运行，需把 `proxy_pass` 地址改为 `http://web:3000`、`http://api:4000` 并将容器加入 `app` 网络。
 
 ---
 

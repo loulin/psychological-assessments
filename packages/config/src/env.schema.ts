@@ -37,7 +37,6 @@ export const envSchema = z.object({
   SESSION_COOKIE_SECRET: z.string().min(32, 'SESSION_COOKIE_SECRET must be at least 32 characters'),
   NEXT_PUBLIC_API_BASE_URL: z.string().url('NEXT_PUBLIC_API_BASE_URL must be a valid URL'),
   NEXT_PUBLIC_SUPPORT_EMAIL: z.string().email('NEXT_PUBLIC_SUPPORT_EMAIL must be a valid email'),
-  NEXT_PUBLIC_CRISIS_HOTLINE: z.string().url('NEXT_PUBLIC_CRISIS_HOTLINE must be a valid URL'),
 });
 
 export type AppEnvironment = z.infer<typeof envSchema>;
@@ -61,7 +60,6 @@ const pickEnv = (env: NodeJS.ProcessEnv) => ({
   SESSION_COOKIE_SECRET: env.SESSION_COOKIE_SECRET ?? '',
   NEXT_PUBLIC_API_BASE_URL: env.NEXT_PUBLIC_API_BASE_URL ?? '',
   NEXT_PUBLIC_SUPPORT_EMAIL: env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@example.com',
-  NEXT_PUBLIC_CRISIS_HOTLINE: env.NEXT_PUBLIC_CRISIS_HOTLINE ?? 'https://www.example.org/crisis',
 });
 
 export function validateEnv(env: NodeJS.ProcessEnv = process.env): AppEnvironment {

@@ -1,8 +1,8 @@
 # 运维手册：微信心理量表测评平台 MVP
 
 ## 1. 系统组件
-- **Next.js 前端**：用户在微信内访问的 H5 量表页（默认端口 5003）。
-- **NestJS API**：承载授权、量表查询、提交与审计逻辑（默认端口 5002）。
+- **Next.js 前端**：用户在微信内访问的 H5 量表页（默认端口 3000）。
+- **NestJS API**：承载授权、量表查询、提交与审计逻辑（默认端口 4000）。
 - **MongoDB**：存储参与者档案、提交记录、评分结果与审计日志（默认端口 27020，启用字段级加密）。
 - **定时任务**：`CleanupExpiredDataJob` 每日清理超过 30 天的数据并记录审计。
 - **导出脚本**：`scripts/export_submissions.ts` 可按时间段导出评分结果。
@@ -12,8 +12,8 @@
 ```bash
 docker compose up -d
 ```
-- 前端：http://localhost:5003
-- API：http://localhost:5002
+- 前端：http://localhost:3000
+- API：http://localhost:4000
 - MongoDB：mongodb://root:example@localhost:27020/?authSource=admin
 
 首次启动前可执行 `pnpm install` 以减少容器内安装时间。生产部署建议分别构建前后端产物，并使用云端 MongoDB 或托管 Atlas。
@@ -28,7 +28,7 @@ docker compose up -d
 - `OPENID_HMAC_SECRET`：生成 OpenID hash 的 HMAC 密钥。
 - `EXPORT_OPERATOR`：导出/清理审计使用的操作员标识。
 - `SESSION_COOKIE_SECRET`：前端会话加密。
-- `NEXT_PUBLIC_*`：前端公开配置信息（API 地址、危机热线等）。
+- `NEXT_PUBLIC_*`：前端公开配置信息（API 地址、支持邮箱等）。
 
 ## 4. 例行操作
 ### 4.1 导出 30 天内的评分结果

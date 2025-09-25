@@ -1,4 +1,6 @@
-export function ConsentNotice(): JSX.Element {
+import type { ReactElement } from 'react';
+
+export function ConsentNotice(): ReactElement {
   return (
     <div className="space-y-3">
       <p>

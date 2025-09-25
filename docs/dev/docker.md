@@ -11,8 +11,8 @@ docker compose up --build
 ```
 
 启动后服务端口：
-- Next.js 前端（web）：http://localhost:5003
-- NestJS API：http://localhost:5002
+- Next.js 前端（web）：http://localhost:3000
+- NestJS API：http://localhost:4000
 - MongoDB：mongodb://root:example@localhost:27020/?authSource=admin
 
 容器会自动执行 `pnpm install` 并启动 `nx serve`，支持热更新。

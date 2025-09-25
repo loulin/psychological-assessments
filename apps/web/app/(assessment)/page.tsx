@@ -31,6 +31,7 @@ const rawServerApiBase =
   'http://localhost:4000/api/v1';
 
 const SERVER_API_BASE = normalizeBase(rawServerApiBase);
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@example.com';
 
 async function fetchAssessments(token: string | undefined): Promise<AssessmentSummary[]> {
   if (!token) {
@@ -422,6 +423,16 @@ export default async function AssessmentHomePage({
           </Link>
         </section>
       )}
+
+      <footer className={`${uiStyles.card} text-sm text-slate-300`} aria-label="支持联系信息">
+        <p>
+          如需人工协助，请发送邮件至{' '}
+          <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>
+            {SUPPORT_EMAIL}
+          </a>
+          ，我们会尽快回复。
+        </p>
+      </footer>
     </main>
   );
 }

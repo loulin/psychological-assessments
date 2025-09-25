@@ -27,7 +27,7 @@ const instrument = {
   ],
 };
 
-const apiBaseUrl = 'http://localhost:5002/api/v1';
+const apiBaseUrl = 'http://localhost:4000/api/v1';
 
 describe('AssessmentForm', () => {
   beforeEach(() => {

@@ -121,8 +121,8 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           const fallbackPort = process.env.NEXT_PUBLIC_API_FALLBACK_PORT?.trim();
           if (fallbackPort) {
             parsed.port = fallbackPort;
-          } else if (window.location.port === '5003') {
-            parsed.port = '5002';
+          } else if (window.location.port === '3000') {
+            parsed.port = '4000';
           }
         }
 

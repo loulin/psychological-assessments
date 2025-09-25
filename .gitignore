@@ -23,6 +23,9 @@ keys/
 secrets/
 env/
 .codex/
+.env
+.env.local
+.env.*.local
 
 # IDE
 .cursor/rules/nx-rules.mdc

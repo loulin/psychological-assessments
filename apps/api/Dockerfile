@@ -1,13 +1,6 @@
 FROM node:20-bookworm-slim AS base
-ENV http_proxy=
-ENV https_proxy=
-ENV HTTP_PROXY=
-ENV HTTPS_PROXY=
-ENV all_proxy=
-ENV ALL_PROXY=
 WORKDIR /workspace
 COPY .npmrc ./
-RUN npm config delete proxy && npm config delete https-proxy && npm config delete http-proxy || true
 RUN npm install -g pnpm@10.12.4
 
 FROM base AS deps
@@ -22,12 +15,6 @@ RUN pnpm exec tsc --project packages/scoring/tsconfig.json
 RUN pnpm exec nx build api --configuration=production
 
 FROM node:20-bookworm-slim AS runtime
-ENV http_proxy=
-ENV https_proxy=
-ENV HTTP_PROXY=
-ENV HTTPS_PROXY=
-ENV all_proxy=
-ENV ALL_PROXY=
 ENV NODE_ENV=production
 WORKDIR /app
 RUN sed -i 's/deb.debian.org/mirrors.ustc.edu.cn/g' /etc/apt/sources.list.d/debian.sources \
@@ -44,5 +31,5 @@ COPY prisma prisma
 RUN npx prisma generate
 COPY packages packages
 RUN node -e "const fs=require('fs');const path=require('path');const update=(pkgPath,mainPath)=>{const abs=path.join('/app',pkgPath);const pkg=JSON.parse(fs.readFileSync(abs,'utf8'));pkg.main=mainPath;fs.writeFileSync(abs,JSON.stringify(pkg,null,2));};update('packages/config/package.json','../../../dist/packages/config/index.js');update('packages/scoring/package.json','../../../dist/packages/scoring/index.js');"
-EXPOSE 5010
+EXPOSE 4000
 CMD ["node", "dist/workspace/apps/api/src/main.js"]
