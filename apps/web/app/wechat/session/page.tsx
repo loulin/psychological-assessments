@@ -1,14 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   consumeSessionToken,
   fetchSessionStatus,
   WechatSessionError,
-} from '../../lib/api/wechat-session';
-import uiStyles from '../../components/ui.module.css';
+} from '@/lib/api/wechat-session';
+import uiStyles from '@/components/ui.module.css';
 
 const supportEmail = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@example.com';
 
@@ -69,7 +69,7 @@ function buildErrorState(error: WechatSessionError): ViewState {
   }
 }
 
-export default function WechatSessionPage() {
+function WechatSessionContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const token = searchParams?.get('token') ?? '';
@@ -82,6 +82,9 @@ export default function WechatSessionPage() {
     let cancelled = false;
 
     async function handleSessionFlow(): Promise<void> {
+      console.info('[wechat-session/page] start', {
+        tokenPreview: token ? `${token.slice(0, 4)}...` : null,
+      });
       if (!token) {
         setViewState({
           kind: 'error',
@@ -95,26 +98,35 @@ export default function WechatSessionPage() {
       try {
         setViewState({ kind: 'loading', message: '正在检查验证状态…' });
         const status = await fetchSessionStatus(token);
+        console.info('[wechat-session/page] status response', status);
 
         if (cancelled) return;
 
         if (status.cacheValid && !status.needsReverify) {
           setViewState({ kind: 'redirecting', message: '验证已生效，正在跳转…' });
-          router.replace(buildRedirectPath(status.redirectPath || '/', 'cache'));
+          console.info('[wechat-session/page] using cached session', status);
+          router.replace(buildRedirectPath(status.redirectPath || '/', 'cache') as any);
           return;
         }
 
         setViewState({ kind: 'loading', message: '正在完成本次验证…' });
         const response = await consumeSessionToken(token);
+        console.info('[wechat-session/page] consume response', response);
         if (cancelled) return;
 
         setViewState({ kind: 'redirecting', message: '验证成功，正在为你跳转至量表入口…' });
-        router.replace(buildRedirectPath(response.redirectPath || '/', 'verified'));
+        router.replace(buildRedirectPath(response.redirectPath || '/', 'verified') as any);
       } catch (error) {
         if (cancelled) return;
         if (error instanceof WechatSessionError) {
+          console.warn('[wechat-session/page] request failed', {
+            operation: error.operation,
+            statusCode: error.statusCode,
+            message: error.message,
+          });
           setViewState(buildErrorState(error));
         } else {
+          console.error('[wechat-session/page] unexpected error', error);
           setViewState({
             kind: 'error',
             title: '验证失败',
@@ -141,7 +153,6 @@ export default function WechatSessionPage() {
     };
   }, [router, token]);
 
-  const showSpinner = useMemo(() => viewState.kind !== 'error', [viewState.kind]);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-12">
@@ -153,11 +164,11 @@ export default function WechatSessionPage() {
           </p>
         </div>
         <div className={`${uiStyles.cardBody} space-y-4`}>
-          {showSpinner ? (
+          {viewState.kind === 'loading' || viewState.kind === 'redirecting' ? (
             <div>
               <p className="text-base text-slate-200">{viewState.message}</p>
               <p className="mt-2 text-sm text-slate-400">
-                如果页面长时间未跳转，请返回公众号重新发送“测评”获取新的验证链接。
+                如果页面长时间未跳转，请返回公众号重新发送"测评"获取新的验证链接。
               </p>
             </div>
           ) : (
@@ -182,5 +193,19 @@ export default function WechatSessionPage() {
         </div>
       </section>
     </main>
+  );
+}
+
+export default function WechatSessionPage() {
+  return (
+    <Suspense fallback={
+      <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-12">
+        <div className="text-center">
+          <p className="text-base text-slate-200">正在加载验证页面...</p>
+        </div>
+      </main>
+    }>
+      <WechatSessionContent />
+    </Suspense>
   );
 }

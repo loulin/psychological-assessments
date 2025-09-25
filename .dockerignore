@@ -5,5 +5,8 @@ pnpm-lock.yaml.save
 .tmp
 coverage
 dist
-Dockerfile*
+apps/web/.next
+apps/web/dist
+apps/api/dist
+apps/api/.next
 *.log

@@ -5,6 +5,7 @@ import { EventsLogger } from '../../../telemetry/events.logger';
 import { IdentityCacheRepository } from '../repositories/identity-cache.repository';
 import { VerificationAuditRepository } from '../repositories/verification-audit.repository';
 import { VerificationTokenRepository } from '../repositories/verification-token.repository';
+import { redirectPathSchema } from '../entities/verification-token.entity';
 
 export type SessionStatusOutcome =
   | {
@@ -53,6 +54,7 @@ export class SessionStatusService {
     }
 
     const openidPlain = tokenDoc.openid.toString('utf8');
+    const redirectPath = redirectPathSchema.parse(tokenDoc.redirectPath);
     const cacheDoc = await this.cache.findByOpenIdHash(tokenDoc.openidHash);
 
     if (cacheDoc?.revocationReason) {
@@ -90,7 +92,7 @@ export class SessionStatusService {
         openidHash: tokenDoc.openidHash,
         tokenId: tokenDoc.tokenId,
         metadata: {
-          redirectPath: tokenDoc.redirectPath,
+          redirectPath,
         },
         timestamp: now,
       });
@@ -99,7 +101,7 @@ export class SessionStatusService {
         eventType: 'cache.hit',
         openid: openidPlain,
         metadata: {
-          redirectPath: tokenDoc.redirectPath,
+          redirectPath,
           sessionExpiresAt: cacheDoc.expiresAt.toISOString(),
         },
       });
@@ -107,7 +109,7 @@ export class SessionStatusService {
       return {
         type: 'cache-valid',
         sessionExpiresAt: cacheDoc.expiresAt,
-        redirectPath: tokenDoc.redirectPath,
+        redirectPath,
         needsReverify: false,
         openid: openidPlain,
       };
@@ -134,7 +136,7 @@ export class SessionStatusService {
       openidHash: tokenDoc.openidHash,
       tokenId: tokenDoc.tokenId,
       metadata: {
-        redirectPath: tokenDoc.redirectPath,
+        redirectPath,
       },
       timestamp: now,
     });
@@ -143,13 +145,13 @@ export class SessionStatusService {
       eventType: 'cache.miss',
       openid: openidPlain,
       metadata: {
-        redirectPath: tokenDoc.redirectPath,
+        redirectPath,
       },
     });
 
     return {
       type: 'needs-reverify',
-      redirectPath: tokenDoc.redirectPath,
+      redirectPath,
       message: '验证状态已失效，请继续完成验证。',
     };
   }

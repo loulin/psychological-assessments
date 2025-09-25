@@ -1,11 +1,11 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import { CrisisShortcut } from './CrisisShortcut';
 import uiStyles from '../../components/ui.module.css';
+import { ConsentNotice } from '../../components/ConsentNotice';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 interface AssessmentSummary {
   code: string;
@@ -31,17 +31,6 @@ const rawServerApiBase =
   'http://localhost:4000/api/v1';
 
 const SERVER_API_BASE = normalizeBase(rawServerApiBase);
-
-const CONSENT_PATH = path.join(process.cwd(), 'apps/web/content/consent.md');
-
-async function loadConsentMarkdown(): Promise<string> {
-  try {
-    return await fs.readFile(CONSENT_PATH, 'utf-8');
-  } catch (error) {
-    console.error('无法读取 consent 文案，将使用占位文本', error);
-    return '本次测评旨在帮助您了解自身的情绪状态，请在确认知情同意后继续。';
-  }
-}
 
 async function fetchAssessments(token: string | undefined): Promise<AssessmentSummary[]> {
   if (!token) {
@@ -91,12 +80,12 @@ async function fetchSubmissionStatus(token: string | undefined): Promise<Submiss
   }
 }
 
+
 export default async function AssessmentHomePage({
   searchParams,
 }: {
   searchParams?: { auth?: string; session?: string };
 }) {
-  const consentMarkdown = await loadConsentMarkdown();
   const cookieStore = cookies();
   const token = cookieStore.get('wx_openid_token')?.value;
 
@@ -183,11 +172,11 @@ export default async function AssessmentHomePage({
                 开始测评
               </Link>
             ) : (
-              <Link
-                href="/api/wechat/callback?code=mock"
-                className={`${uiStyles.buttonPrimary} w-full`}
-                aria-label="微信授权后开始测评"
-              >
+          <Link
+            href="/wechat/callback?code=mock"
+            className={`${uiStyles.buttonPrimary} w-full`}
+            aria-label="微信授权后开始测评"
+          >
                 微信授权开始
               </Link>
             )}
@@ -388,8 +377,8 @@ export default async function AssessmentHomePage({
               </svg>
             </div>
           </summary>
-          <div className="mt-4 markdown-body">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{consentMarkdown}</ReactMarkdown>
+          <div className="mt-4 text-sm text-slate-300 leading-relaxed">
+            <ConsentNotice />
           </div>
         </details>
       </section>
@@ -416,8 +405,16 @@ export default async function AssessmentHomePage({
           <p className="text-sm text-slate-300 mb-4 leading-relaxed">
             为了保护您的隐私和数据安全，请先完成微信授权，然后即可开始心理量表测评
           </p>
+          <div className="text-sm text-slate-300 text-left bg-slate-900/40 border border-slate-700/40 rounded-xl px-4 py-3 mb-4">
+            <p className="font-medium text-slate-200">首次使用须知</p>
+            <ul className="mt-2 list-disc space-y-2 pl-5">
+              <li>在微信中关注官方账号「心理测评中心」</li>
+              <li>向公众号发送关键词 “测评” 获取免密验证链接</li>
+              <li>点击链接完成授权后返回本页面开始测评</li>
+            </ul>
+          </div>
           <Link
-            href="/api/wechat/callback?code=mock"
+            href="/wechat/callback?code=mock"
             className={`${uiStyles.buttonPrimary} w-full`}
             aria-label="前往微信授权页面"
           >

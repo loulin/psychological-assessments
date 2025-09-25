@@ -1,4 +1,4 @@
-import { Body, Controller, HttpException, HttpStatus, Post, Res } from '@nestjs/common';
+import { Body, Controller, HttpException, HttpStatus, Logger, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { SessionConsumeService } from '../services/session-consume.service';
@@ -13,12 +13,23 @@ const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
 
 @Controller('wechat/session')
 export class SessionConsumeController {
+  private readonly logger = new Logger('SessionConsumeController');
+
   constructor(private readonly consumeService: SessionConsumeService) {}
 
   @Post('consume')
   async consume(@Body() body: unknown, @Res({ passthrough: true }) res: Response) {
     const parsed = consumeRequestSchema.parse(body);
+    const tokenPreview = `${parsed.token.slice(0, 4)}...`;
+    this.logger.log('处理 session consume 请求', {
+      tokenPreview,
+      hasFingerprint: Boolean(parsed.deviceFingerprint),
+    });
     const result = await this.consumeService.consume(parsed);
+    this.logger.debug('session consume 结果', {
+      tokenPreview,
+      resultType: result.type,
+    });
 
     switch (result.type) {
       case 'success':
@@ -35,13 +46,17 @@ export class SessionConsumeController {
           consentRequired: result.consentRequired,
         };
       case 'expired':
+        this.logger.warn('session consume 失败: 过期', { tokenPreview });
         throw new HttpException({ message: result.message }, HttpStatus.UNAUTHORIZED);
       case 'consumed':
+        this.logger.warn('session consume 失败: 已使用', { tokenPreview });
         throw new HttpException({ message: result.message }, HttpStatus.GONE);
       case 'locked':
-        throw new HttpException({ message: result.message }, HttpStatus.LOCKED);
+        this.logger.warn('session consume 失败: 锁定', { tokenPreview });
+        throw new HttpException({ message: result.message }, HttpStatus.FORBIDDEN);
       case 'invalid':
       default:
+        this.logger.warn('session consume 失败: 无效', { tokenPreview });
         throw new HttpException({ message: result.message }, HttpStatus.UNAUTHORIZED);
     }
   }

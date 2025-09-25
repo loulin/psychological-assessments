@@ -80,7 +80,7 @@ describe('OfficialAccountEventsService', () => {
       token: 'abc',
       tokenId: 'token-123',
       redirectUrl: 'https://example.com/wechat/session?token=abc',
-      redirectPath: '/assessments',
+      redirectPath: '/',
       expiresAt: new Date(),
     });
 
@@ -96,6 +96,7 @@ describe('OfficialAccountEventsService', () => {
       expect.objectContaining({
         openid: 'openid-user',
         channel: 'keyword',
+        redirectPath: '/',
       })
     );
     expect(response.status).toBe(200);

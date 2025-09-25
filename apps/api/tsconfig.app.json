@@ -2,14 +2,18 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "../../dist/apps/api",
-    "rootDir": "../../",
     "module": "Node16",
     "moduleResolution": "Node16",
     "types": ["node"],
     "emitDecoratorMetadata": true,
-    "experimentalDecorators": true
+    "experimentalDecorators": true,
+    "rootDirs": [
+      "../../apps/api/src",
+      "../../packages/config/src",
+      "../../packages/scoring/src"
+    ]
   },
-  "include": ["src/**/*.ts", "../../packages/**/*.ts"],
+  "include": ["src/**/*.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts"],
   "references": [
     { "path": "../../packages/config" },

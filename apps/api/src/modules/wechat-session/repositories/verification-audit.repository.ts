@@ -32,7 +32,7 @@ export class VerificationAuditRepository {
       openid: input.openid ?? null,
       openidHash: input.openidHash ?? null,
       tokenId: input.tokenId ?? null,
-      metadata: input.metadata ?? null,
+      metadata: input.metadata ? (input.metadata as Prisma.InputJsonValue) : null,
       timestamp: input.timestamp ?? new Date(),
       createdAt: new Date(),
     };

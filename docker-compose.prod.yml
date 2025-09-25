@@ -1,0 +1,71 @@
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: psych-mongo
+    hostname: mongo
+    restart: unless-stopped
+    command:
+      - mongod
+      - --replSet
+      - rs0
+      - --bind_ip_all
+    tmpfs:
+      - /data/db
+    ports:
+      - "127.0.0.1:47017:27017"
+    networks:
+      - app
+
+  mongo-init:
+    image: mongo:6.0
+    depends_on:
+      - mongo
+    entrypoint: ["bash", "-c", "until mongosh --quiet --host mongo:27017 --eval 'try { const cfg = { _id: \"rs0\", members: [{ _id: 0, host: \"mongo:27017\" }] }; const status = rs.status(); if (status.ok === 1) { quit(0); } if (status.codeName === \"NotYetInitialized\") { rs.initiate(cfg); } quit(0); } catch (error) { if (error.codeName === \"NotYetInitialized\") { rs.initiate({ _id: \"rs0\", members: [{ _id: 0, host: \"mongo:27017\" }] }); quit(0); } print(error); quit(1); }' ; do sleep 2; done" ]
+    restart: "no"
+    networks:
+      - app
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: psych-api:${API_IMAGE_TAG:-latest}
+    container_name: psych-api
+    restart: unless-stopped
+    depends_on:
+      - mongo-init
+    env_file:
+      - ./env/api.prod.env
+    volumes:
+      - ./secrets/master-key.bin:/app/keys/master-key.bin:ro
+    ports:
+      - "127.0.0.1:5010:5010"
+    networks:
+      - app
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    image: psych-web:${WEB_IMAGE_TAG:-latest}
+    container_name: psych-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: https://assessments.ourdrs.com/api/v1
+      NEXT_PUBLIC_API_BROWSER_BASE_URL: https://assessments.ourdrs.com/api/v1
+      INTERNAL_API_BASE_URL: http://api:5010/api/v1
+      NEXT_PUBLIC_SUPPORT_EMAIL: support@example.com
+      NEXT_PUBLIC_CRISIS_HOTLINE: https://www.example.org/crisis
+      PORT: 5012
+    ports:
+      - "127.0.0.1:5012:5012"
+    networks:
+      - app
+
+networks:
+  app:
+    driver: bridge
+
+volumes: {}

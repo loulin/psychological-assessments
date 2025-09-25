@@ -5,6 +5,7 @@ import type { ConfigType } from '@nestjs/config';
 import { OPEN_ID_HASHER_TOKEN } from '@psych-assessments/config';
 import { EventsLogger } from '../../../telemetry/events.logger';
 import { wechatSessionConfig } from '../config/wechat-session.config';
+import { redirectPathSchema } from '../entities/verification-token.entity';
 import { VerificationAuditRepository } from '../repositories/verification-audit.repository';
 import { VerificationTokenRepository } from '../repositories/verification-token.repository';
 
@@ -44,7 +45,7 @@ export class VerificationLinkService {
     const tokenHash = this.hashToken(token);
     const openidHash = this.hashOpenId(options.openid);
     const openidBuffer = Buffer.from(options.openid, 'utf8');
-    const redirectPath = options.redirectPath ?? '/assessments';
+    const redirectPath = redirectPathSchema.parse(options.redirectPath ?? '/');
     const expiresAt = new Date(now.getTime() + TOKEN_TTL_MINUTES * 60 * 1000);
 
     await this.verificationTokens.create({

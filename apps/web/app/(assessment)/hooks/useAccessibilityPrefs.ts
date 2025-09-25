@@ -23,7 +23,7 @@ export function useAccessibilityPrefs(): [AccessibilityState, (prefs: Accessibil
   const [state, setState] = useState<AccessibilityState>(DEFAULT_PREFS);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
     const stored = window.localStorage.getItem(STORAGE_KEY);
     if (!stored) return;
 
@@ -37,7 +37,7 @@ export function useAccessibilityPrefs(): [AccessibilityState, (prefs: Accessibil
   }, []);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
     const serialized = JSON.stringify(state);
     if (window.localStorage.getItem(STORAGE_KEY) === serialized) {
       return;
@@ -47,7 +47,7 @@ export function useAccessibilityPrefs(): [AccessibilityState, (prefs: Accessibil
   }, [state]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined') return undefined;
 
     // 只监听跨标签页的存储事件，不需要监听自定义事件
     const handleStorage = (event: StorageEvent) => {

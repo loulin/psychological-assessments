@@ -254,7 +254,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     });
   };
 
-  const handleProfileChange = <Key extends keyof ProfileState>(
+  const handleProfileChange = <Key extends keyof ProfileState,>(
     key: Key,
     value: ProfileState[Key]
   ) => {

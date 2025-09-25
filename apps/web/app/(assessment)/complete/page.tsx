@@ -48,11 +48,11 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <Link className={uiStyles.buttonSecondary} href="/?auth=refresh">
+        <Link className={uiStyles.buttonSecondary} href={"/?auth=refresh" as any}>
           返回量表列表
         </Link>
         {token ? (
-          <Link className={uiStyles.buttonPrimary} href="/api/wechat/callback?code=mock">
+          <Link className={uiStyles.buttonPrimary} href="/wechat/callback?code=mock">
             重新授权
           </Link>
         ) : null}

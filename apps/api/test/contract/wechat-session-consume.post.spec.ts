@@ -44,7 +44,7 @@ async function insertToken(overrides: Partial<Record<string, unknown>> = {}): Pr
     expiresAt: futureDate(10),
     consumedAt: null,
     channel: 'keyword',
-    redirectPath: '/assessments',
+    redirectPath: '/',
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,
@@ -119,7 +119,7 @@ describe('POST /wechat/session/consume 契约', () => {
       .expectStatus(200)
       .expectJsonLike({
         sessionExpiresAt: expect.any(String),
-        redirectPath: '/assessments',
+        redirectPath: '/',
         consentRequired: expect.any(Boolean),
       });
 

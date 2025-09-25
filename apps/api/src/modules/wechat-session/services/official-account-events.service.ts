@@ -98,7 +98,7 @@ export class OfficialAccountEventsService {
     const link = await this.verificationLinks.generateLink({
       openid,
       channel: 'keyword',
-      redirectPath: '/assessments',
+      redirectPath: '/',
     });
 
     const content = messageTemplates.keywordLinkIssued({

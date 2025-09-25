@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../database/prisma.service';
 import {
+  redirectPathSchema,
   verificationTokenRecordSchema,
   type VerificationTokenRecord,
 } from '../entities/verification-token.entity';
@@ -19,12 +20,33 @@ export interface CreateVerificationTokenInput {
   now?: Date;
 }
 
+function ensureBuffer(value: unknown, field: string): Buffer {
+  if (Buffer.isBuffer(value)) {
+    return value;
+  }
+
+  if (value instanceof Uint8Array) {
+    return Buffer.from(value);
+  }
+
+  if (typeof value === 'string') {
+    try {
+      return Buffer.from(value, 'base64');
+    } catch (error) {
+      throw new Error(`${field} must be encrypted bytes`);
+    }
+  }
+
+  throw new Error(`${field} must be encrypted bytes`);
+}
+
 @Injectable()
 export class VerificationTokenRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async create(input: CreateVerificationTokenInput): Promise<VerificationTokenRecord> {
     const now = input.now ?? new Date();
+    const redirectPath = redirectPathSchema.parse(input.redirectPath);
 
     const record: Prisma.VerificationTokenUncheckedCreateInput = {
       tokenId: input.tokenId,
@@ -32,7 +54,7 @@ export class VerificationTokenRepository {
       openid: input.openid,
       openidHash: input.openidHash,
       channel: input.channel,
-      redirectPath: input.redirectPath,
+      redirectPath,
       deviceFingerprint: input.deviceFingerprint ?? null,
       expiresAt: input.expiresAt,
       consumedAt: null,
@@ -89,7 +111,7 @@ export class VerificationTokenRepository {
     return verificationTokenRecordSchema.parse({
       tokenId: doc.tokenId,
       tokenHash: doc.tokenHash,
-      openid: doc.openid as Buffer,
+      openid: ensureBuffer(doc.openid, 'openid'),
       openidHash: doc.openidHash,
       expiresAt: doc.expiresAt,
       consumedAt: doc.consumedAt,
@@ -114,7 +136,7 @@ export class VerificationTokenRepository {
     return verificationTokenRecordSchema.parse({
       tokenId: doc.tokenId,
       tokenHash: doc.tokenHash,
-      openid: doc.openid as Buffer,
+      openid: ensureBuffer(doc.openid, 'openid'),
       openidHash: doc.openidHash,
       expiresAt: doc.expiresAt,
       consumedAt: doc.consumedAt,
@@ -148,7 +170,7 @@ export class VerificationTokenRepository {
     return verificationTokenRecordSchema.parse({
       tokenId: doc.tokenId,
       tokenHash: doc.tokenHash,
-      openid: doc.openid as Buffer,
+      openid: ensureBuffer(doc.openid, 'openid'),
       openidHash: doc.openidHash,
       expiresAt: doc.expiresAt,
       consumedAt: doc.consumedAt,
@@ -200,7 +222,7 @@ export class VerificationTokenRepository {
       return verificationTokenRecordSchema.parse({
         tokenId: token.tokenId,
         tokenHash: token.tokenHash,
-        openid: token.openid as Buffer,
+      openid: ensureBuffer(token.openid, 'openid'),
         openidHash: token.openidHash,
         expiresAt: token.expiresAt,
         consumedAt: reference,

@@ -49,7 +49,7 @@ async function insertToken(overrides: Partial<Record<string, unknown>> = {}): Pr
     expiresAt: futureDate(10),
     consumedAt: null,
     channel: 'keyword',
-    redirectPath: '/assessments',
+    redirectPath: '/',
     createdAt: new Date(),
     updatedAt: new Date(),
     ...overrides,

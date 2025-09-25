@@ -19,6 +19,9 @@ tmp/
 
 # Security - keys and sensitive config
 keys/
+.secrets/
+secrets/
+env/
 .codex/
 
 # IDE
@@ -38,3 +41,5 @@ keys/
 # Webpack hot update files
 *.webpack.hot-update.json
 */webpack/*.webpack.hot-update.json
+
+.pnpm-home/

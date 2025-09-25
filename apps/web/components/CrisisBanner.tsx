@@ -1,3 +1,5 @@
+'use client';
+
 import resources from '../app/(assessment)/crisis-resources.json';
 import styles from './CrisisBanner.module.css';
 

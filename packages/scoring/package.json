@@ -1,0 +1,9 @@
+{
+  "name": "@psych-assessments/scoring",
+  "version": "0.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "build": "tsc --declaration --outDir dist"
+  }
+}

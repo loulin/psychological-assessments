@@ -22,7 +22,7 @@ test.describe('免密验证 — 缓存复用流程', () => {
         body: JSON.stringify({
           cacheValid: true,
           needsReverify: false,
-          redirectPath: '/assessments',
+          redirectPath: '/',
           sessionExpiresAt: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString()
         })
       })
@@ -35,7 +35,7 @@ test.describe('免密验证 — 缓存复用流程', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           sessionExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          redirectPath: '/assessments',
+          redirectPath: '/',
           consentRequired: false
         })
       });

@@ -1,0 +1,64 @@
+{
+  "button": [
+    {
+      "name": "心理测评",
+      "sub_button": [
+        {
+          "type": "view",
+          "name": "开始测评",
+          "url": "https://assessments.ourdrs.com/"
+        },
+        {
+          "type": "click",
+          "name": "测评帮助",
+          "key": "ASSESSMENT_HELP"
+        },
+        {
+          "type": "view",
+          "name": "测评历史",
+          "url": "https://assessments.ourdrs.com/history"
+        }
+      ]
+    },
+    {
+      "name": "服务中心",
+      "sub_button": [
+        {
+          "type": "click",
+          "name": "联系客服",
+          "key": "CONTACT_SERVICE"
+        },
+        {
+          "type": "click",
+          "name": "常见问题",
+          "key": "FAQ"
+        },
+        {
+          "type": "view",
+          "name": "用户指南",
+          "url": "https://assessments.ourdrs.com/guide"
+        }
+      ]
+    },
+    {
+      "name": "关于我们",
+      "sub_button": [
+        {
+          "type": "click",
+          "name": "平台介绍",
+          "key": "ABOUT_PLATFORM"
+        },
+        {
+          "type": "view",
+          "name": "隐私政策",
+          "url": "https://assessments.ourdrs.com/privacy"
+        },
+        {
+          "type": "click",
+          "name": "反馈建议",
+          "key": "FEEDBACK"
+        }
+      ]
+    }
+  ]
+}

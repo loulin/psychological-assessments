@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import type { Prisma } from '@prisma/client';
+import type { IdentityCache, Prisma } from '@prisma/client';
 import { z } from 'zod';
 
 export const identityCacheRecordSchema = z.object({
@@ -21,9 +21,9 @@ export const identityCacheDocumentSchema = identityCacheRecordSchema.extend({
 
 export type IdentityCacheDocument = z.infer<typeof identityCacheDocumentSchema>;
 
-export function parseIdentityCache(
-  input: Prisma.IdentityCache | Prisma.IdentityCacheUncheckedCreateInput
-): IdentityCacheRecord {
+type IdentityCacheInput = IdentityCache | Prisma.IdentityCacheUncheckedCreateInput;
+
+export function parseIdentityCache(input: IdentityCacheInput): IdentityCacheRecord {
   return identityCacheRecordSchema.parse({
     openid: input.openid as unknown as Buffer,
     openidHash: input.openidHash,
@@ -31,7 +31,7 @@ export function parseIdentityCache(
     expiresAt: input.expiresAt,
     lastAccessedAt: 'lastAccessedAt' in input ? input.lastAccessedAt ?? null : null,
     revocationReason: 'revocationReason' in input ? input.revocationReason ?? null : null,
-    createdAt: 'createdAt' in input ? (input as Prisma.IdentityCache).createdAt : new Date(),
-    updatedAt: 'updatedAt' in input ? (input as Prisma.IdentityCache).updatedAt : new Date(),
+    createdAt: 'createdAt' in input ? (input as IdentityCache).createdAt : new Date(),
+    updatedAt: 'updatedAt' in input ? (input as IdentityCache).updatedAt : new Date(),
   });
 }

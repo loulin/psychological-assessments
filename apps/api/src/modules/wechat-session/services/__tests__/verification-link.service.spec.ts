@@ -67,7 +67,7 @@ describe('VerificationLinkService', () => {
     const result = await service.generateLink({
       openid: 'openid-123',
       channel: 'keyword',
-      redirectPath: '/assessments',
+      redirectPath: '/MHC',
     });
 
     expect(createMock).toHaveBeenCalledTimes(1);
@@ -76,7 +76,7 @@ describe('VerificationLinkService', () => {
     expect(storedPayload?.openid.toString()).toBe('openid-123');
     expect(storedPayload?.openidHash).toBe('hash:openid-123');
     expect(storedPayload?.channel).toBe('keyword');
-    expect(storedPayload?.redirectPath).toBe('/assessments');
+    expect(storedPayload?.redirectPath).toBe('/MHC');
     if (storedPayload) {
       expect(createHash('sha256').update(result.token).digest('hex')).toBe(storedPayload.tokenHash);
       expect(storedPayload.expiresAt.getTime()).toBeGreaterThan(Date.now());
@@ -97,7 +97,7 @@ describe('VerificationLinkService', () => {
     expect(result.redirectUrl).toBe(
       `${config.sessionRedirectBase}?token=${encodeURIComponent(result.token)}`
     );
-    expect(result.redirectPath).toBe('/assessments');
+    expect(result.redirectPath).toBe('/MHC');
     expect(result.expiresAt.getTime()).toBeGreaterThan(Date.now());
   });
 
@@ -120,12 +120,13 @@ describe('VerificationLinkService', () => {
       channel: 'subscribe',
     });
 
-    expect(result.redirectPath).toBe('/assessments');
+    expect(result.redirectPath).toBe('/');
     expect(verificationTokens.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        redirectPath: '/assessments',
+        redirectPath: '/',
         channel: 'subscribe',
       })
     );
   });
+
 });

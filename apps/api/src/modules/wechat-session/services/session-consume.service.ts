@@ -4,6 +4,7 @@ import { EventsLogger } from '../../../telemetry/events.logger';
 import { IdentityCacheRepository } from '../repositories/identity-cache.repository';
 import { VerificationAuditRepository } from '../repositories/verification-audit.repository';
 import { VerificationTokenRepository } from '../repositories/verification-token.repository';
+import { redirectPathSchema } from '../entities/verification-token.entity';
 
 const CACHE_TTL_DAYS = 30;
 
@@ -138,6 +139,7 @@ export class SessionConsumeService {
 
     const sessionExpiresAt = new Date(now.getTime() + CACHE_TTL_DAYS * 24 * 60 * 60 * 1000);
     const consentRequired = !existingCache || existingCache.expiresAt <= now;
+    const redirectPath = redirectPathSchema.parse(active.redirectPath);
 
     await this.cache.upsert({
       openid: active.openid,
@@ -157,7 +159,7 @@ export class SessionConsumeService {
       tokenId: active.tokenId,
       metadata: {
         deviceFingerprint: input.deviceFingerprint ?? undefined,
-        redirectPath: active.redirectPath,
+        redirectPath,
       },
       timestamp: now,
     });
@@ -166,7 +168,7 @@ export class SessionConsumeService {
       eventType: 'token.consumed',
       openid: openidPlain,
       metadata: {
-        redirectPath: active.redirectPath,
+        redirectPath,
         consentRequired,
       },
     });
@@ -174,7 +176,7 @@ export class SessionConsumeService {
     return {
       type: 'success',
       sessionExpiresAt,
-      redirectPath: active.redirectPath,
+      redirectPath,
       consentRequired,
       openid: openidPlain,
       openidHash: active.openidHash,

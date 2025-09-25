@@ -6,6 +6,12 @@
       "dom.iterable",
       "esnext"
     ],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./*"],
+      "@psych-assessments/scoring": ["../../packages/scoring/src/index.ts"],
+      "@psych-assessments/config": ["../../packages/config/src/index.ts"]
+    },
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,

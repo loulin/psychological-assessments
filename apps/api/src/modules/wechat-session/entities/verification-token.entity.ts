@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, VerificationToken } from '@prisma/client';
 import { z } from 'zod';
 
 export const verificationChannelSchema = z.enum(['keyword', 'subscribe']);
@@ -7,6 +7,8 @@ export const verificationChannelSchema = z.enum(['keyword', 'subscribe']);
 export const redirectPathSchema = z
   .string()
   .min(1, 'redirectPath is required')
+  .transform((value) => value.trim())
+  .transform((value) => (value.startsWith('/') ? value : `/${value}`))
   .refine((value) => value.startsWith('/'), 'redirectPath must start with "/"');
 
 export const verificationTokenRecordSchema = z.object({
@@ -31,9 +33,9 @@ export const verificationTokenDocumentSchema = verificationTokenRecordSchema.ext
 
 export type VerificationTokenDocument = z.infer<typeof verificationTokenDocumentSchema>;
 
-export function parseVerificationToken(
-  input: Prisma.VerificationToken | Prisma.VerificationTokenUncheckedCreateInput
-): VerificationTokenRecord {
+type VerificationTokenInput = VerificationToken | Prisma.VerificationTokenUncheckedCreateInput;
+
+export function parseVerificationToken(input: VerificationTokenInput): VerificationTokenRecord {
   return verificationTokenRecordSchema.parse({
     tokenId: input.tokenId,
     tokenHash: input.tokenHash,
@@ -44,7 +46,7 @@ export function parseVerificationToken(
     channel: input.channel as z.infer<typeof verificationChannelSchema>,
     redirectPath: input.redirectPath,
     deviceFingerprint: input.deviceFingerprint ?? undefined,
-    createdAt: 'createdAt' in input ? (input as Prisma.VerificationToken).createdAt : new Date(),
-    updatedAt: 'updatedAt' in input ? (input as Prisma.VerificationToken).updatedAt : new Date(),
+    createdAt: 'createdAt' in input ? (input as VerificationToken).createdAt : new Date(),
+    updatedAt: 'updatedAt' in input ? (input as VerificationToken).updatedAt : new Date(),
   });
 }

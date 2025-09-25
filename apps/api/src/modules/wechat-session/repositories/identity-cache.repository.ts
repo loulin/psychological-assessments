@@ -16,6 +16,26 @@ export interface UpsertIdentityCacheInput {
   revocationReason?: string | null;
 }
 
+function ensureBuffer(value: unknown, field: string): Buffer {
+  if (Buffer.isBuffer(value)) {
+    return value;
+  }
+
+  if (value instanceof Uint8Array) {
+    return Buffer.from(value);
+  }
+
+  if (typeof value === 'string') {
+    try {
+      return Buffer.from(value, 'base64');
+    } catch {
+      throw new Error(`${field} must be encrypted bytes`);
+    }
+  }
+
+  throw new Error(`${field} must be encrypted bytes`);
+}
+
 @Injectable()
 export class IdentityCacheRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -30,7 +50,7 @@ export class IdentityCacheRepository {
     }
 
     return identityCacheRecordSchema.parse({
-      openid: doc.openid as Buffer,
+      openid: ensureBuffer(doc.openid, 'openid'),
       openidHash: doc.openidHash,
       verifiedAt: doc.verifiedAt,
       expiresAt: doc.expiresAt,
@@ -69,7 +89,7 @@ export class IdentityCacheRepository {
     });
 
     return identityCacheRecordSchema.parse({
-      openid: doc.openid as Buffer,
+      openid: ensureBuffer(doc.openid, 'openid'),
       openidHash: doc.openidHash,
       verifiedAt: doc.verifiedAt,
       expiresAt: doc.expiresAt,

@@ -24,7 +24,7 @@ test.describe('免密验证 — 可观测性链路', () => {
         body: JSON.stringify({
           cacheValid: false,
           needsReverify: true,
-          redirectPath: '/assessments',
+          redirectPath: '/',
           sessionExpiresAt: null,
         }),
       });
@@ -43,7 +43,7 @@ test.describe('免密验证 — 可观测性链路', () => {
         contentType: 'application/json',
         body: JSON.stringify({
           sessionExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-          redirectPath: '/assessments',
+          redirectPath: '/',
           consentRequired: false,
         }),
       });

@@ -1,5 +1,5 @@
 import { Buffer } from 'node:buffer';
-import type { Prisma } from '@prisma/client';
+import type { Prisma, VerificationAudit } from '@prisma/client';
 import { z } from 'zod';
 
 export const verificationAuditEventSchema = z.enum([
@@ -35,18 +35,18 @@ export const verificationAuditDocumentSchema = verificationAuditRecordSchema.ext
 
 export type VerificationAuditDocument = z.infer<typeof verificationAuditDocumentSchema>;
 
-export function parseVerificationAudit(
-  input: Prisma.VerificationAudit | Prisma.VerificationAuditUncheckedCreateInput
-): VerificationAuditRecord {
+type VerificationAuditInput = VerificationAudit | Prisma.VerificationAuditUncheckedCreateInput;
+
+export function parseVerificationAudit(input: VerificationAuditInput): VerificationAuditRecord {
   return verificationAuditRecordSchema.parse({
     eventId: input.eventId,
     eventType: input.eventType as z.infer<typeof verificationAuditEventSchema>,
-    severity: (input as Prisma.VerificationAudit).severity ?? 'info',
+    severity: (input as VerificationAudit).severity ?? 'info',
     openid: input.openid ? (input.openid as unknown as Buffer) : undefined,
     openidHash: input.openidHash ?? undefined,
     tokenId: input.tokenId ?? undefined,
     metadata: input.metadata ?? undefined,
     timestamp: input.timestamp ?? new Date(),
-    createdAt: 'createdAt' in input ? (input as Prisma.VerificationAudit).createdAt : new Date(),
+    createdAt: 'createdAt' in input ? (input as VerificationAudit).createdAt : new Date(),
   });
 }
