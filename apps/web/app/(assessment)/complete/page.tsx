@@ -27,12 +27,14 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
         <section className={`${uiStyles.card} text-sm text-slate-300`}>
           {code === 'MHC' ? (
             <p>
-              您刚刚完成的是 <strong>心理健康综合测评</strong>。我们会综合三类量表结果完成专业评估，如需再次提交或更新信息，请在
-              30 天后重新发起验证。
+              您刚刚完成的是 <strong>心理健康综合测评</strong>
+              。我们会综合三类量表结果完成专业评估，如需再次提交或更新信息，请在 30
+              天后重新发起验证。
             </p>
           ) : (
             <p>
-              您刚刚完成的是 <strong>{code}</strong> 量表。如需再次提交或更新信息，请在 30 天后重新授权进入平台。
+              您刚刚完成的是 <strong>{code}</strong> 量表。如需再次提交或更新信息，请在 30
+              天后重新授权进入平台。
             </p>
           )}
         </section>
@@ -48,7 +50,10 @@ export default async function CompletePage({ searchParams }: CompletePageProps) 
       </section>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-        <Link className={uiStyles.buttonSecondary} href={"/?auth=refresh" as any}>
+        <Link
+          className={uiStyles.buttonSecondary}
+          href={{ pathname: '/', query: { auth: 'refresh' } }}
+        >
           返回量表列表
         </Link>
         {token ? (

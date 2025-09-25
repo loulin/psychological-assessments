@@ -143,7 +143,8 @@ export function scoreMHC(request: ScoreRequest): ScoreResult {
     normalizeScl90Gsi(scl90Score),
   ];
 
-  const compositeIndex = Math.round((normalizedScores.reduce((sum, value) => sum + value, 0) / 3) * 10000) / 100;
+  const compositeIndex =
+    Math.round((normalizedScores.reduce((sum, value) => sum + value, 0) / 3) * 10000) / 100;
   dimensionScores.composite_index = compositeIndex;
   dimensionScores.composite_overall = compositeIndex;
 

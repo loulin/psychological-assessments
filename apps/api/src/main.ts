@@ -26,7 +26,8 @@ async function bootstrap() {
       try {
         return new URL(candidate).origin;
       } catch (error) {
-        Logger.warn(`无法从环境变量解析来源: ${candidate}`, 'Bootstrap');
+        const detail = error instanceof Error ? error.message : String(error);
+        Logger.warn(`无法从环境变量解析来源: ${candidate} (${detail})`, 'Bootstrap');
         return null;
       }
     })

@@ -59,14 +59,19 @@ export class OfficialAccountEventsService {
     return this.respond(payload, messageTemplates.serviceUnavailable());
   }
 
-  private async handleKeywordRequest(payload: WeChatEventPayload): Promise<OfficialAccountResponse> {
+  private async handleKeywordRequest(
+    payload: WeChatEventPayload
+  ): Promise<OfficialAccountResponse> {
     const now = new Date();
     const openid = payload.FromUserName;
     const openidHash = this.hashOpenId(openid);
     const activeToken = await this.verificationTokens.findActiveByOpenIdHash(openidHash, now);
 
     if (activeToken) {
-      const retryInMinutes = Math.max(1, Math.ceil((activeToken.expiresAt.getTime() - now.getTime()) / 60000));
+      const retryInMinutes = Math.max(
+        1,
+        Math.ceil((activeToken.expiresAt.getTime() - now.getTime()) / 60000)
+      );
 
       await this.audits.record({
         eventId: randomUUID(),

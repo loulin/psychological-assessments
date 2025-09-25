@@ -26,7 +26,7 @@ describe('ExportAuditRepository', () => {
       rangeStart: new Date('2025-08-01T00:00:00Z'),
       rangeEnd: new Date('2025-08-31T23:59:59Z'),
       recordCount: 3,
-      outputPaths: ['/tmp/export.csv'],
+      outputPaths: ['/tmp/export.csv'] as [string, ...string[]],
       checksum: 'abc123',
     };
 

@@ -8,9 +8,7 @@ export const envSchema = z.object({
   WECHAT_ENCODING_AES_KEY: z
     .string()
     .length(43, 'WECHAT_ENCODING_AES_KEY must be a 43-character Base64 string'),
-  WECHAT_SESSION_REDIRECT_BASE: z
-    .string()
-    .url('WECHAT_SESSION_REDIRECT_BASE must be a valid URL'),
+  WECHAT_SESSION_REDIRECT_BASE: z.string().url('WECHAT_SESSION_REDIRECT_BASE must be a valid URL'),
   MONGODB_URI: z.string().url('MONGODB_URI must be a valid connection string'),
   ENCRYPTION_KEY_PATH: z.string().min(1, 'ENCRYPTION_KEY_PATH is required'),
   MONGODB_KEY_VAULT_NAMESPACE: z.string().min(1, 'MONGODB_KEY_VAULT_NAMESPACE is required'),

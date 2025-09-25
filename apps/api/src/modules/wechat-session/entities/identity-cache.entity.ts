@@ -29,8 +29,8 @@ export function parseIdentityCache(input: IdentityCacheInput): IdentityCacheReco
     openidHash: input.openidHash,
     verifiedAt: input.verifiedAt,
     expiresAt: input.expiresAt,
-    lastAccessedAt: 'lastAccessedAt' in input ? input.lastAccessedAt ?? null : null,
-    revocationReason: 'revocationReason' in input ? input.revocationReason ?? null : null,
+    lastAccessedAt: 'lastAccessedAt' in input ? (input.lastAccessedAt ?? null) : null,
+    revocationReason: 'revocationReason' in input ? (input.revocationReason ?? null) : null,
     createdAt: 'createdAt' in input ? (input as IdentityCache).createdAt : new Date(),
     updatedAt: 'updatedAt' in input ? (input as IdentityCache).updatedAt : new Date(),
   });

@@ -33,7 +33,8 @@ function ensureBuffer(value: unknown, field: string): Buffer {
     try {
       return Buffer.from(value, 'base64');
     } catch (error) {
-      throw new Error(`${field} must be encrypted bytes`);
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`${field} must be encrypted bytes (${detail})`);
     }
   }
 
@@ -222,7 +223,7 @@ export class VerificationTokenRepository {
       return verificationTokenRecordSchema.parse({
         tokenId: token.tokenId,
         tokenHash: token.tokenHash,
-      openid: ensureBuffer(token.openid, 'openid'),
+        openid: ensureBuffer(token.openid, 'openid'),
         openidHash: token.openidHash,
         expiresAt: token.expiresAt,
         consumedAt: reference,

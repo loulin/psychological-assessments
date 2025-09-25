@@ -11,14 +11,22 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { XMLParser } from 'fast-xml-parser';
-import { OfficialAccountEventsService, type WeChatEventPayload } from '../services/official-account-events.service';
+import {
+  OfficialAccountEventsService,
+  type WeChatEventPayload,
+} from '../services/official-account-events.service';
 import { WechatSignatureService } from '../services/wechat-signature.service';
 
 function wrapCData(value: string): string {
   return `<![CDATA[${value.replace(/\]\]>/g, '')}]]>`;
 }
 
-function buildTextResponse(body: { ToUserName: string; FromUserName: string; CreateTime: number; Content: string }): string {
+function buildTextResponse(body: {
+  ToUserName: string;
+  FromUserName: string;
+  CreateTime: number;
+  Content: string;
+}): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <xml>
   <ToUserName>${wrapCData(body.ToUserName)}</ToUserName>
@@ -72,12 +80,24 @@ export class OfficialAccountController {
     @Res() res: Response
   ): Promise<void> {
     if (!timestamp || !nonce) {
-      this.logger.warn('POST 事件缺少签名参数', { timestamp, nonce, signature, msgSignature, encryptType });
+      this.logger.warn('POST 事件缺少签名参数', {
+        timestamp,
+        nonce,
+        signature,
+        msgSignature,
+        encryptType,
+      });
       throw new HttpException('缺少签名参数', HttpStatus.BAD_REQUEST);
     }
 
     if (!rawBody) {
-      this.logger.warn('POST 事件请求体为空', { timestamp, nonce, signature, msgSignature, encryptType });
+      this.logger.warn('POST 事件请求体为空', {
+        timestamp,
+        nonce,
+        signature,
+        msgSignature,
+        encryptType,
+      });
       throw new HttpException('请求体为空', HttpStatus.BAD_REQUEST);
     }
 
@@ -102,7 +122,14 @@ export class OfficialAccountController {
         this.logger.warn('POST 事件缺少密文', { timestamp, nonce, signatureToCheck });
         throw new HttpException('缺少密文参数', HttpStatus.BAD_REQUEST);
       }
-      if (!this.signatureService.verifySignature({ signature: signatureToCheck, timestamp, nonce, encrypted })) {
+      if (
+        !this.signatureService.verifySignature({
+          signature: signatureToCheck,
+          timestamp,
+          nonce,
+          encrypted,
+        })
+      ) {
         this.logger.warn('POST 事件加密签名校验失败', {
           timestamp,
           nonce,
@@ -114,7 +141,9 @@ export class OfficialAccountController {
 
       const { message } = this.signatureService.decryptMessage(encrypted);
       parsed = xmlParser.parse(message)?.xml;
-    } else if (!this.signatureService.verifySignature({ signature: signatureToCheck, timestamp, nonce })) {
+    } else if (
+      !this.signatureService.verifySignature({ signature: signatureToCheck, timestamp, nonce })
+    ) {
       this.logger.warn('POST 事件明文签名校验失败', { timestamp, nonce, signatureToCheck });
       throw new HttpException('签名校验失败', HttpStatus.UNAUTHORIZED);
     }

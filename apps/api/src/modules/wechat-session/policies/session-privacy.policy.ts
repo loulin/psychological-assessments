@@ -35,7 +35,7 @@ const METADATA_WHITELIST = new Set([
   'errorCode',
   'reason',
   'cacheState',
-  'count'
+  'count',
 ]);
 
 function filterMetadata(metadata: Record<string, unknown> | undefined) {
@@ -43,8 +43,8 @@ function filterMetadata(metadata: Record<string, unknown> | undefined) {
     return undefined;
   }
 
-  const filtered = Object.entries(metadata).filter(([key, value]) =>
-    METADATA_WHITELIST.has(key) && value !== undefined && value !== null
+  const filtered = Object.entries(metadata).filter(
+    ([key, value]) => METADATA_WHITELIST.has(key) && value !== undefined && value !== null
   );
 
   if (filtered.length === 0) {
@@ -60,7 +60,7 @@ export class SessionPrivacyPolicy {
   sanitize(event: SessionAuditEvent): SanitizedSessionAuditEvent {
     const sanitized: SanitizedSessionAuditEvent = {
       eventType: event.eventType,
-      severity: event.severity ?? 'info'
+      severity: event.severity ?? 'info',
     };
 
     if (event.openid && this.hashOpenId) {

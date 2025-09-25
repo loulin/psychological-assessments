@@ -1,51 +1,34 @@
-import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-
-vi.mock('node:crypto', async () => {
-  const actual = await vi.importActual<typeof import('node:crypto')>('node:crypto');
-  return {
-    ...actual,
-    randomBytes: vi.fn(),
-    randomUUID: vi.fn(),
-  };
-});
-
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { createHash } from 'node:crypto';
 import { VerificationLinkService } from '../verification-link.service';
+import type { CreateVerificationTokenInput } from '../../repositories/verification-token.repository';
+import type { CreateVerificationAuditInput } from '../../repositories/verification-audit.repository';
+import type { EventsLogger } from '../../../../telemetry/events.logger';
 
 describe('VerificationLinkService', () => {
   const verificationTokens = {
-    create: vi.fn(),
+    create: vi.fn<(input: CreateVerificationTokenInput) => Promise<unknown>>(),
   };
   const audits = {
-    record: vi.fn(),
+    record: vi.fn<(input: CreateVerificationAuditInput) => Promise<void>>(),
   };
   const eventsLogger = {
-    logWeChatSession: vi.fn(),
+    logWeChatSession: vi.fn<
+      (event: Parameters<EventsLogger['logWeChatSession']>[0]) => void
+    >(),
   };
   const hashOpenId = vi.fn((value: string) => `hash:${value}`);
   const config = {
+    messageToken: 'testing-token',
+    encodingAesKey: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdef1234567890Z',
     sessionRedirectBase: 'https://www.example.com/wechat/session',
   };
-
-  const mockedRandomBytes = vi.mocked(randomBytes);
-  const mockedRandomUUID = vi.mocked(randomUUID);
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  afterEach(() => {
-    mockedRandomBytes.mockReset();
-    mockedRandomUUID.mockReset();
-  });
-
-  afterAll(() => {
-    vi.restoreAllMocks();
-  });
-
   test('generateLink persists token, records audit, and returns redirect url', async () => {
-    mockedRandomBytes.mockImplementation((size: number) => Buffer.alloc(size, 1));
-
     const service = new VerificationLinkService(
       verificationTokens as never,
       audits as never,
@@ -54,8 +37,7 @@ describe('VerificationLinkService', () => {
       config
     );
 
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-    let storedPayload: Record<string, any> | null = null;
+    let storedPayload: CreateVerificationTokenInput | null = null;
     const createMock = verificationTokens.create.mockImplementationOnce(async (payload) => {
       storedPayload = payload;
       return {};
@@ -72,15 +54,14 @@ describe('VerificationLinkService', () => {
 
     expect(createMock).toHaveBeenCalledTimes(1);
     expect(storedPayload).not.toBeNull();
-    expect(storedPayload?.tokenId).toMatch(/[0-9a-f-]{36}/);
-    expect(storedPayload?.openid.toString()).toBe('openid-123');
-    expect(storedPayload?.openidHash).toBe('hash:openid-123');
-    expect(storedPayload?.channel).toBe('keyword');
-    expect(storedPayload?.redirectPath).toBe('/MHC');
-    if (storedPayload) {
-      expect(createHash('sha256').update(result.token).digest('hex')).toBe(storedPayload.tokenHash);
-      expect(storedPayload.expiresAt.getTime()).toBeGreaterThan(Date.now());
-    }
+    const payload = storedPayload!;
+    expect(payload.tokenId).toMatch(/[0-9a-f-]{36}/);
+    expect(payload.openid.toString()).toBe('openid-123');
+    expect(payload.openidHash).toBe('hash:openid-123');
+    expect(payload.channel).toBe('keyword');
+    expect(payload.redirectPath).toBe('/MHC');
+    expect(createHash('sha256').update(result.token).digest('hex')).toBe(payload.tokenHash);
+    expect(payload.expiresAt.getTime()).toBeGreaterThan(Date.now());
     expect(audits.record).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: 'token.generated',
@@ -102,8 +83,6 @@ describe('VerificationLinkService', () => {
   });
 
   test('generateLink falls back to default redirect path when not provided', async () => {
-    mockedRandomBytes.mockReturnValue(Buffer.from('qrstuvwxyzabcdefghijkl'));
-
     const service = new VerificationLinkService(
       verificationTokens as never,
       audits as never,
@@ -128,5 +107,4 @@ describe('VerificationLinkService', () => {
       })
     );
   });
-
 });

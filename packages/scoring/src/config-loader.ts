@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import type { SeverityLevel } from './types';
@@ -11,7 +11,7 @@ function findProjectRoot(): string {
   while (currentDir !== path.dirname(currentDir)) {
     const packagesPath = path.join(currentDir, 'packages');
     try {
-      if (require('fs').existsSync(packagesPath)) {
+      if (existsSync(packagesPath)) {
         return currentDir;
       }
     } catch {
@@ -21,9 +21,7 @@ function findProjectRoot(): string {
   }
 
   // 如果没找到，使用当前目录的推断路径
-  return process.cwd().includes('/apps/')
-    ? path.resolve(process.cwd(), '../..')
-    : process.cwd();
+  return process.cwd().includes('/apps/') ? path.resolve(process.cwd(), '../..') : process.cwd();
 }
 
 const PROJECT_ROOT = findProjectRoot();
@@ -206,7 +204,8 @@ function loadQuestionContent(code: InstrumentCode): Record<string, string> {
     return data.questions;
   } catch (error) {
     // 如果找不到题目内容文件，返回默认的题目标题
-    console.warn(`警告: 无法加载 ${code} 的题目内容，将使用默认标题`);
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`警告: 无法加载 ${code} 的题目内容，将使用默认标题 (${reason})`);
     return {};
   }
 }

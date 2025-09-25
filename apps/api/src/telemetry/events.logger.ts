@@ -113,10 +113,7 @@ export class EventsLogger {
       }
     }
 
-    if (
-      this.sessionErrorsCounter &&
-      (event.severity === 'warn' || event.severity === 'error')
-    ) {
+    if (this.sessionErrorsCounter && (event.severity === 'warn' || event.severity === 'error')) {
       const reason = typeof metadata.reason === 'string' ? metadata.reason : 'unknown';
       this.sessionErrorsCounter.inc({ reason });
     }

@@ -12,7 +12,13 @@
       "@psych-assessments/scoring": ["../../packages/scoring/src/index.ts"],
       "@psych-assessments/config": ["../../packages/config/src/index.ts"]
     },
-    "types": ["node", "react", "react-dom"],
+    "types": [
+      "node",
+      "vitest/globals",
+      "@testing-library/jest-dom",
+      "react",
+      "react-dom"
+    ],
     "allowJs": true,
     "skipLibCheck": true,
     "strict": false,

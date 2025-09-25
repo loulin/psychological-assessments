@@ -31,7 +31,9 @@ function hashToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
 }
 
-async function insertToken(overrides: Partial<Record<string, unknown>> = {}): Promise<TokenFixture> {
+async function insertToken(
+  overrides: Partial<Record<string, unknown>> = {}
+): Promise<TokenFixture> {
   const token = randomUUID();
   const tokenId = randomUUID();
   const openid = `oContract${Math.random().toString(36).slice(2, 10)}`;
@@ -56,23 +58,26 @@ async function insertToken(overrides: Partial<Record<string, unknown>> = {}): Pr
 }
 
 async function upsertCache(openid: string, overrides: Partial<Record<string, unknown>> = {}) {
-  await mongoClient.db().collection(CACHE_COLLECTION).updateOne(
-    { openidHash: hashOpenId(openid) },
-    {
-      $set: {
-        openid: Buffer.from(openid, 'utf8'),
-        openidHash: hashOpenId(openid),
-        verifiedAt: new Date(),
-        expiresAt: futureDate(30 * 24 * 60),
-        lastAccessedAt: new Date(),
-        revocationReason: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        ...overrides,
+  await mongoClient
+    .db()
+    .collection(CACHE_COLLECTION)
+    .updateOne(
+      { openidHash: hashOpenId(openid) },
+      {
+        $set: {
+          openid: Buffer.from(openid, 'utf8'),
+          openidHash: hashOpenId(openid),
+          verifiedAt: new Date(),
+          expiresAt: futureDate(30 * 24 * 60),
+          lastAccessedAt: new Date(),
+          revocationReason: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          ...overrides,
+        },
       },
-    },
-    { upsert: true }
-  );
+      { upsert: true }
+    );
   createdCaches.push(openid);
 }
 
@@ -123,7 +128,7 @@ describe('POST /wechat/session/consume 契约', () => {
         consentRequired: expect.any(Boolean),
       });
 
-  const cache = await mongoClient
+    const cache = await mongoClient
       .db()
       .collection(CACHE_COLLECTION)
       .findOne({ openidHash: hashOpenId(openid) });

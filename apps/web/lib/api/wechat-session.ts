@@ -42,7 +42,6 @@ async function parseErrorMessage(response: Response): Promise<string> {
 
 export async function fetchSessionStatus(token: string): Promise<SessionStatusResponse> {
   const url = `${API_BASE}/wechat/session/status?token=${encodeURIComponent(token)}`;
-  console.info('[wechat-session] request status', { url, tokenPreview: `${token.slice(0, 4)}...` });
   const response = await fetch(url, {
     method: 'GET',
     headers: {
@@ -52,9 +51,7 @@ export async function fetchSessionStatus(token: string): Promise<SessionStatusRe
   });
 
   if (response.ok) {
-    const payload = (await response.json()) as SessionStatusResponse;
-    console.info('[wechat-session] status success', payload);
-    return payload;
+    return (await response.json()) as SessionStatusResponse;
   }
 
   const message = await parseErrorMessage(response);
@@ -70,11 +67,6 @@ export async function consumeSessionToken(
   deviceFingerprint?: string | null
 ): Promise<SessionConsumeResponse> {
   const url = `${API_BASE}/wechat/session/consume`;
-  console.info('[wechat-session] consume request', {
-    url,
-    tokenPreview: `${token.slice(0, 4)}...`,
-    hasFingerprint: Boolean(deviceFingerprint),
-  });
   const response = await fetch(url, {
     method: 'POST',
     headers: {
@@ -85,9 +77,7 @@ export async function consumeSessionToken(
   });
 
   if (response.ok) {
-    const payload = (await response.json()) as SessionConsumeResponse;
-    console.info('[wechat-session] consume success', payload);
-    return payload;
+    return (await response.json()) as SessionConsumeResponse;
   }
 
   const message = await parseErrorMessage(response);

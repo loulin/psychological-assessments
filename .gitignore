@@ -45,4 +45,6 @@ env/
 *.webpack.hot-update.json
 */webpack/*.webpack.hot-update.json
 
+.tsbuildinfo
+
 .pnpm-home/

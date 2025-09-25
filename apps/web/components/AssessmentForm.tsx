@@ -78,7 +78,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       return Array.from({ length: max - min + 1 }, (_, index) => min + index);
     }
     return [1, 2, 3, 4, 5];
-  }, [instrument.responseRange, instrument.code]);
+  }, [instrument.responseRange]);
 
   const defaultOptionSet = useMemo(() => new Set(defaultOptions), [defaultOptions]);
 
@@ -87,7 +87,8 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     const map = new Map<string, { options: number[]; set: Set<number> }>();
 
     instrument.questions.forEach((question) => {
-      const sourceOptions = question.options && question.options.length > 0 ? question.options : defaultOptions;
+      const sourceOptions =
+        question.options && question.options.length > 0 ? question.options : defaultOptions;
       const unique = Array.from(new Set(sourceOptions)).sort((a, b) => a - b);
       map.set(question.id, { options: unique, set: new Set(unique) });
       if (unique.length > longest) {
@@ -162,7 +163,11 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           setProfile({ ...DEFAULT_PROFILE, ...parsed.profile });
         }
 
-        if (parsed.currentStep === 'preferences' || parsed.currentStep === 'questions' || parsed.currentStep === 'review') {
+        if (
+          parsed.currentStep === 'preferences' ||
+          parsed.currentStep === 'questions' ||
+          parsed.currentStep === 'review'
+        ) {
           setCurrentStep(parsed.currentStep);
         }
       } catch (error) {
@@ -174,7 +179,11 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   }, [storageKey]);
 
   const persistState = useCallback(
-    (nextResponses: Record<string, number>, nextProfile: ProfileState, nextStep: typeof currentStep) => {
+    (
+      nextResponses: Record<string, number>,
+      nextProfile: ProfileState,
+      nextStep: typeof currentStep
+    ) => {
       if (!hydrated || typeof window === 'undefined') return;
       window.localStorage.setItem(
         storageKey,
@@ -254,7 +263,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     });
   };
 
-  const handleProfileChange = <Key extends keyof ProfileState,>(
+  const handleProfileChange = <Key extends keyof ProfileState>(
     key: Key,
     value: ProfileState[Key]
   ) => {
@@ -562,7 +571,9 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               {(() => {
                 const optionEntry = questionOptions.get(question.id);
                 const options = optionEntry?.options ?? defaultOptions;
-                const gridClass = getGridColumnsClass(options.length || longestOptionCount || defaultOptions.length);
+                const gridClass = getGridColumnsClass(
+                  options.length || longestOptionCount || defaultOptions.length
+                );
 
                 return (
                   <div className={`grid grid-cols-2 gap-2 ${gridClass || defaultGridClass}`}>

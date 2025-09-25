@@ -42,7 +42,7 @@ export function parseVerificationToken(input: VerificationTokenInput): Verificat
     openid: input.openid as unknown as Buffer,
     openidHash: input.openidHash,
     expiresAt: input.expiresAt,
-    consumedAt: 'consumedAt' in input ? input.consumedAt ?? null : null,
+    consumedAt: 'consumedAt' in input ? (input.consumedAt ?? null) : null,
     channel: input.channel as z.infer<typeof verificationChannelSchema>,
     redirectPath: input.redirectPath,
     deviceFingerprint: input.deviceFingerprint ?? undefined,

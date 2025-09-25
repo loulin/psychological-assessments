@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import type { Route } from 'next';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -19,7 +20,8 @@ type ViewState =
 
 function buildRedirectPath(target: string, sessionFlag: 'cache' | 'verified'): string {
   try {
-    const base = typeof window !== 'undefined' ? window.location.origin : 'https://placeholder.local';
+    const base =
+      typeof window !== 'undefined' ? window.location.origin : 'https://placeholder.local';
     const url = new URL(target, base);
     url.searchParams.set('session', sessionFlag);
     return `${url.pathname}${url.search}${url.hash}`;
@@ -48,8 +50,7 @@ function buildErrorState(error: WechatSessionError): ViewState {
       return {
         kind: 'error',
         title: '账号已暂时锁定',
-        description:
-          error.message || '账号处于锁定状态，请按照提示联系人工处理后再试。',
+        description: error.message || '账号处于锁定状态，请按照提示联系人工处理后再试。',
         hint: `如需帮助，请发送邮件至 ${supportEmail} 并注明微信昵称。`,
       };
     case 429:
@@ -82,9 +83,6 @@ function WechatSessionContent() {
     let cancelled = false;
 
     async function handleSessionFlow(): Promise<void> {
-      console.info('[wechat-session/page] start', {
-        tokenPreview: token ? `${token.slice(0, 4)}...` : null,
-      });
       if (!token) {
         setViewState({
           kind: 'error',
@@ -98,24 +96,21 @@ function WechatSessionContent() {
       try {
         setViewState({ kind: 'loading', message: '正在检查验证状态…' });
         const status = await fetchSessionStatus(token);
-        console.info('[wechat-session/page] status response', status);
 
         if (cancelled) return;
 
         if (status.cacheValid && !status.needsReverify) {
           setViewState({ kind: 'redirecting', message: '验证已生效，正在跳转…' });
-          console.info('[wechat-session/page] using cached session', status);
-          router.replace(buildRedirectPath(status.redirectPath || '/', 'cache') as any);
+          router.replace(buildRedirectPath(status.redirectPath || '/', 'cache') as Route);
           return;
         }
 
         setViewState({ kind: 'loading', message: '正在完成本次验证…' });
         const response = await consumeSessionToken(token);
-        console.info('[wechat-session/page] consume response', response);
         if (cancelled) return;
 
         setViewState({ kind: 'redirecting', message: '验证成功，正在为你跳转至量表入口…' });
-        router.replace(buildRedirectPath(response.redirectPath || '/', 'verified') as any);
+        router.replace(buildRedirectPath(response.redirectPath || '/', 'verified') as Route);
       } catch (error) {
         if (cancelled) return;
         if (error instanceof WechatSessionError) {
@@ -153,10 +148,12 @@ function WechatSessionContent() {
     };
   }, [router, token]);
 
-
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-12">
-      <section className={uiStyles.card} aria-live={viewState.kind === 'error' ? 'assertive' : 'polite'}>
+      <section
+        className={uiStyles.card}
+        aria-live={viewState.kind === 'error' ? 'assertive' : 'polite'}
+      >
         <div className={uiStyles.cardHeader}>
           <h1 className="text-2xl font-semibold text-white">微信公众号免密验证</h1>
           <p className="mt-2 text-sm text-slate-300">
@@ -168,16 +165,14 @@ function WechatSessionContent() {
             <div>
               <p className="text-base text-slate-200">{viewState.message}</p>
               <p className="mt-2 text-sm text-slate-400">
-                如果页面长时间未跳转，请返回公众号重新发送"测评"获取新的验证链接。
+                如果页面长时间未跳转，请返回公众号重新发送“测评”获取新的验证链接。
               </p>
             </div>
           ) : (
             <div className="space-y-3">
               <h2 className="text-xl font-semibold text-white">{viewState.title}</h2>
               <p className="text-sm text-slate-200">{viewState.description}</p>
-              {viewState.hint ? (
-                <p className="text-sm text-slate-400">{viewState.hint}</p>
-              ) : null}
+              {viewState.hint ? <p className="text-sm text-slate-400">{viewState.hint}</p> : null}
               <div className="pt-2 text-sm text-slate-400">
                 <p>返回公众号重新发送“测评”可以再次获取验证链接。</p>
                 <p>
@@ -198,13 +193,15 @@ function WechatSessionContent() {
 
 export default function WechatSessionPage() {
   return (
-    <Suspense fallback={
-      <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-12">
-        <div className="text-center">
-          <p className="text-base text-slate-200">正在加载验证页面...</p>
-        </div>
-      </main>
-    }>
+    <Suspense
+      fallback={
+        <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-12">
+          <div className="text-center">
+            <p className="text-base text-slate-200">正在加载验证页面...</p>
+          </div>
+        </main>
+      }
+    >
       <WechatSessionContent />
     </Suspense>
   );

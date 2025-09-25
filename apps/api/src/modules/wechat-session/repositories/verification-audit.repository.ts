@@ -56,10 +56,7 @@ export class VerificationAuditRepository {
     }
   }
 
-  async findRecentByOpenIdHash(
-    openidHash: string,
-    limit = 20
-  ): Promise<VerificationAuditRecord[]> {
+  async findRecentByOpenIdHash(openidHash: string, limit = 20): Promise<VerificationAuditRecord[]> {
     const docs = await this.prisma.verificationAudit.findMany({
       where: { openidHash },
       orderBy: { timestamp: 'desc' },

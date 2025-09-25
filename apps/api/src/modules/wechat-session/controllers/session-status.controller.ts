@@ -12,7 +12,10 @@ export class SessionStatusController {
   constructor(private readonly statusService: SessionStatusService) {}
 
   @Get('status')
-  async getStatus(@Query('token') token: string | undefined, @Res({ passthrough: true }) res: Response) {
+  async getStatus(
+    @Query('token') token: string | undefined,
+    @Res({ passthrough: true }) res: Response
+  ) {
     if (!token) {
       throw new HttpException({ message: 'token 参数必填' }, HttpStatus.BAD_REQUEST);
     }

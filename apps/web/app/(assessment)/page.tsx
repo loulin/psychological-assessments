@@ -81,7 +81,6 @@ async function fetchSubmissionStatus(token: string | undefined): Promise<Submiss
   }
 }
 
-
 export default async function AssessmentHomePage({
   searchParams,
 }: {
@@ -111,10 +110,10 @@ export default async function AssessmentHomePage({
             <div className="flex-1">
               <div className={uiStyles.badge}>匿名测评</div>
               <h1 id="hero-title" className="mt-3 text-2xl font-semibold text-white">
-              心理健康测评
+                心理健康测评
               </h1>
               <p className="mt-3 text-base text-slate-300 leading-relaxed">
-              综合评估焦虑、抑郁与身心症状，一次完成多维心理健康筛查
+                综合评估焦虑、抑郁与身心症状，一次完成多维心理健康筛查
               </p>
               <div className="mt-4 flex items-center gap-2 text-sm text-slate-400">
                 <svg
@@ -173,11 +172,11 @@ export default async function AssessmentHomePage({
                 开始测评
               </Link>
             ) : (
-          <Link
-            href="/wechat/callback?code=mock"
-            className={`${uiStyles.buttonPrimary} w-full`}
-            aria-label="微信授权后开始测评"
-          >
+              <Link
+                href="/wechat/callback?code=mock"
+                className={`${uiStyles.buttonPrimary} w-full`}
+                aria-label="微信授权后开始测评"
+              >
                 微信授权开始
               </Link>
             )}
@@ -225,7 +224,10 @@ export default async function AssessmentHomePage({
       <CrisisShortcut />
 
       {searchParams?.auth === 'required' && (
-        <section className={`${uiStyles.card} border border-amber-500/50 bg-amber-900/20`} role="alert">
+        <section
+          className={`${uiStyles.card} border border-amber-500/50 bg-amber-900/20`}
+          role="alert"
+        >
           <div className="flex items-start gap-3">
             <div className="flex-shrink-0 w-8 h-8 rounded-full bg-amber-500/20 flex items-center justify-center mt-1">
               <svg
@@ -295,7 +297,9 @@ export default async function AssessmentHomePage({
                             {assessment.type === 'self_report' ? '自评量表' : '量表'}
                           </div>
                           {isCompleted && (
-                            <span className={`${uiStyles.badge} text-xs bg-emerald-500/15 text-emerald-300 border-emerald-400/20`}>
+                            <span
+                              className={`${uiStyles.badge} text-xs bg-emerald-500/15 text-emerald-300 border-emerald-400/20`}
+                            >
                               已完成
                             </span>
                           )}
