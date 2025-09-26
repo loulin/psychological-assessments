@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   useAccessibilityPrefs,
   useApplyAccessibility,
 } from '../app/(assessment)/hooks/useAccessibilityPrefs';
 import uiStyles from './ui.module.css';
+import assessmentStyles from './AssessmentForm.module.css';
 
 type Question = {
   id: string;
@@ -28,7 +30,7 @@ type InstrumentDetails = {
 type ProfileState = {
   anonymousCode: string;
   gender: 'male' | 'female' | 'other';
-  age: number;
+  age: number | null;
   educationLevel?: string;
   maritalStatus?: string;
 };
@@ -45,31 +47,71 @@ type SubmissionError = {
 const DEFAULT_PROFILE: ProfileState = {
   anonymousCode: '',
   gender: 'other',
-  age: 25,
-};
-
-const getGridColumnsClass = (length: number) => {
-  if (length >= 5) return 'sm:grid-cols-5';
-  if (length === 4) return 'sm:grid-cols-4';
-  if (length === 3) return 'sm:grid-cols-3';
-  return 'sm:grid-cols-2';
+  age: null,
 };
 
 const normalizeBase = (value: string) => (value.endsWith('/') ? value.slice(0, -1) : value);
 const BROWSER_BASE_OVERRIDE = process.env.NEXT_PUBLIC_API_BROWSER_BASE_URL;
+const GLOBAL_PROFILE_STORAGE_KEY = 'assessment-profile';
+
+const extractErrorMessages = (input: unknown): string[] => {
+  const messages: string[] = [];
+  const seen = new Set<string>();
+
+  const addMessage = (text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    messages.push(trimmed);
+  };
+
+  const visit = (value: unknown): void => {
+    if (value == null) return;
+
+    if (typeof value === 'string') {
+      addMessage(value);
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
+
+    if (typeof value === 'object') {
+      const record = value as Record<string, unknown>;
+      if ('message' in record) {
+        visit(record.message);
+      }
+      if ('messages' in record) {
+        visit(record.messages);
+      }
+      if ('error' in record) {
+        visit(record.error);
+      }
+      if ('errors' in record) {
+        visit(record.errors);
+      }
+    }
+  };
+
+  visit(input);
+
+  return messages;
+};
 
 export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) {
   const router = useRouter();
   const storageKey = useMemo(() => `assessment-${instrument.code}`, [instrument.code]);
-  const [currentStep, setCurrentStep] = useState<
-    'profile' | 'preferences' | 'questions' | 'review'
-  >('profile');
+  const [currentStep, setCurrentStep] = useState<'profile' | 'questions' | 'review'>('profile');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, number>>({});
   const [profile, setProfile] = useState<ProfileState>({ ...DEFAULT_PROFILE });
   const [prefs, setPrefs] = useAccessibilityPrefs();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submissionError, setSubmissionError] = useState<SubmissionError | null>(null);
+  const [ageInputValue, setAgeInputValue] = useState('');
+  const [ageFieldError, setAgeFieldError] = useState<string | null>(null);
 
   useApplyAccessibility(prefs);
 
@@ -100,8 +142,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     return { map, longest };
   }, [instrument.questions, defaultOptions]);
 
-  const { map: questionOptions, longest: longestOptionCount } = questionOptionMap;
-  const defaultGridClass = getGridColumnsClass(longestOptionCount);
+  const { map: questionOptions } = questionOptionMap;
 
   const effectiveApiBase = useMemo(() => {
     if (BROWSER_BASE_OVERRIDE && BROWSER_BASE_OVERRIDE.trim().length > 0) {
@@ -140,6 +181,59 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    const nextProfile: ProfileState = { ...DEFAULT_PROFILE };
+
+    const applyProfile = (source: unknown) => {
+      if (!source || typeof source !== 'object') return;
+      const profileCandidate = source as Record<string, unknown>;
+
+      const anonymousCode = profileCandidate.anonymousCode;
+      if (typeof anonymousCode === 'string') {
+        nextProfile.anonymousCode = anonymousCode;
+      }
+
+      const gender = profileCandidate.gender;
+      if (gender === 'male' || gender === 'female' || gender === 'other') {
+        nextProfile.gender = gender;
+      }
+
+      const educationLevel = profileCandidate.educationLevel;
+      if (typeof educationLevel === 'string' && educationLevel.trim().length > 0) {
+        nextProfile.educationLevel = educationLevel;
+      }
+
+      const maritalStatus = profileCandidate.maritalStatus;
+      if (typeof maritalStatus === 'string' && maritalStatus.trim().length > 0) {
+        nextProfile.maritalStatus = maritalStatus;
+      }
+
+      const rawAge = profileCandidate.age;
+      if (rawAge === null || rawAge === undefined) {
+        nextProfile.age = null;
+      } else if (typeof rawAge === 'number') {
+        nextProfile.age = Number.isFinite(rawAge) ? rawAge : null;
+      } else if (typeof rawAge === 'string') {
+        const trimmed = rawAge.trim();
+        if (trimmed === '') {
+          nextProfile.age = null;
+        } else {
+          const numericAge = Number(trimmed);
+          nextProfile.age = Number.isFinite(numericAge) ? numericAge : null;
+        }
+      }
+    };
+
+    const globalProfileRaw = window.localStorage.getItem(GLOBAL_PROFILE_STORAGE_KEY);
+    if (globalProfileRaw) {
+      try {
+        const parsedGlobal = JSON.parse(globalProfileRaw) as Partial<ProfileState>;
+        applyProfile(parsedGlobal);
+      } catch (error) {
+        console.warn('无法解析全局基本信息缓存，已忽略', error);
+      }
+    }
+
     const stored = window.localStorage.getItem(storageKey);
     if (stored) {
       try {
@@ -162,27 +256,30 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         }
 
         if (parsed.profile) {
-          setProfile({ ...DEFAULT_PROFILE, ...parsed.profile });
+          applyProfile(parsed.profile);
         }
 
-        if (
-          parsed.currentStep === 'preferences' ||
-          parsed.currentStep === 'questions' ||
-          parsed.currentStep === 'review'
-        ) {
+        if (parsed.currentStep === 'questions' || parsed.currentStep === 'review') {
           setCurrentStep(parsed.currentStep);
         }
 
         if (typeof parsed.currentQuestionIndex === 'number' && parsed.currentQuestionIndex >= 0) {
-          setCurrentQuestionIndex(Math.min(parsed.currentQuestionIndex, instrument.questions.length - 1));
+          setCurrentQuestionIndex(
+            Math.min(parsed.currentQuestionIndex, instrument.questions.length - 1)
+          );
         }
       } catch (error) {
         console.warn('无法解析本地缓存，已忽略', error);
       }
     }
 
+    setProfile(nextProfile);
+    setAgeInputValue(
+      nextProfile.age !== null && !Number.isNaN(nextProfile.age) ? String(nextProfile.age) : ''
+    );
+
     setHydrated(true);
-  }, [storageKey]);
+  }, [storageKey, instrument.questions.length]);
 
   const persistState = useCallback(
     (
@@ -201,6 +298,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           currentQuestionIndex: nextQuestionIndex ?? currentQuestionIndex,
         })
       );
+      window.localStorage.setItem(GLOBAL_PROFILE_STORAGE_KEY, JSON.stringify(nextProfile));
     },
     [hydrated, storageKey, currentQuestionIndex]
   );
@@ -210,7 +308,9 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   }, [hydrated, storageKey, responses, profile, currentStep, currentQuestionIndex, persistState]);
 
   const currentQuestion = instrument.questions[currentQuestionIndex];
-  const isCurrentQuestionAnswered = currentQuestion ? Boolean(responses[currentQuestion.id]) : false;
+  const isCurrentQuestionAnswered = currentQuestion
+    ? Boolean(responses[currentQuestion.id])
+    : false;
 
   const nextQuestion = () => {
     if (!isCurrentQuestionAnswered) return;
@@ -236,27 +336,74 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
   const progress = Math.round((answeredCount / instrument.questions.length) * 100);
 
+  const firstUnansweredIndex = useMemo(() => {
+    return instrument.questions.findIndex((question) => !responses[question.id]);
+  }, [instrument.questions, responses]);
+
+  const lastAnsweredIndex = useMemo(() => {
+    for (let index = instrument.questions.length - 1; index >= 0; index -= 1) {
+      if (responses[instrument.questions[index].id]) {
+        return index;
+      }
+    }
+    return -1;
+  }, [instrument.questions, responses]);
+
+  const resumeQuestionIndex = useMemo(() => {
+    if (instrument.questions.length === 0) {
+      return 0;
+    }
+    if (firstUnansweredIndex >= 0) {
+      return firstUnansweredIndex;
+    }
+    if (lastAnsweredIndex >= 0) {
+      return lastAnsweredIndex;
+    }
+    return 0;
+  }, [firstUnansweredIndex, lastAnsweredIndex, instrument.questions.length]);
+
   const validateProfile = () => {
     if (!profile.anonymousCode.trim()) {
-      setSubmissionError({ message: '请填写匿名代号' });
+      setSubmissionError({ message: '请填写姓名或编号' });
       return false;
     }
-    if (!profile.age || Number.isNaN(profile.age)) {
-      setSubmissionError({ message: '请填写有效的年龄' });
+    if (profile.age === null || Number.isNaN(profile.age)) {
+      setSubmissionError({ message: '请填写有效的年龄（16-120岁）' });
       return false;
     }
     return true;
   };
 
   const isProfileFilled =
-    Boolean(profile.anonymousCode.trim()) && Boolean(profile.age) && !Number.isNaN(profile.age);
+    Boolean(profile.anonymousCode.trim()) && profile.age !== null && !Number.isNaN(profile.age);
 
-  const stepOrder = ['profile', 'preferences', 'questions', 'review'] as const;
+  // 判断是否是返回修改信息（即之前已经填写过且有答题进度）
+  const isReturningToEdit = isProfileFilled && Object.keys(responses).length > 0;
+
+  const stepOrder = ['profile', 'questions', 'review'] as const;
   const currentStepIndex = stepOrder.indexOf(currentStep);
-  const totalSteps = stepOrder.length;
 
   const nextStep = () => {
-    if (currentStep === 'profile' && !validateProfile()) {
+    if (currentStep === 'profile') {
+      if (!validateProfile()) {
+        return;
+      }
+
+      const hasQuestions = instrument.questions.length > 0;
+      const allAnswered = hasQuestions && answeredCount === instrument.questions.length;
+
+      if (!hasQuestions || allAnswered) {
+        setCurrentStep('review');
+        persistState(responses, profile, 'review', currentQuestionIndex);
+        setSubmissionError(null);
+        return;
+      }
+
+      const targetIndex = Math.min(resumeQuestionIndex, instrument.questions.length - 1);
+      setCurrentStep('questions');
+      setCurrentQuestionIndex(targetIndex);
+      persistState(responses, profile, 'questions', targetIndex);
+      setSubmissionError(null);
       return;
     }
 
@@ -264,12 +411,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     if (nextIndex < stepOrder.length) {
       const nextStepValue = stepOrder[nextIndex];
       setCurrentStep(nextStepValue);
-      // 如果进入问题步骤，重置问题索引为0
-      const questionIndex = nextStepValue === 'questions' ? 0 : currentQuestionIndex;
-      if (nextStepValue === 'questions') {
-        setCurrentQuestionIndex(0);
-      }
-      persistState(responses, profile, nextStepValue, questionIndex);
+      persistState(responses, profile, nextStepValue, currentQuestionIndex);
       setSubmissionError(null);
     }
   };
@@ -294,7 +436,10 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       persistState(updated, profile, currentStep, currentQuestionIndex);
 
       // 如果回答了当前题目，自动跳转到下一题（延迟一下给用户看到选择反馈）
-      if (questionId === currentQuestion?.id && currentQuestionIndex < instrument.questions.length - 1) {
+      if (
+        questionId === currentQuestion?.id &&
+        currentQuestionIndex < instrument.questions.length - 1
+      ) {
         setTimeout(() => {
           const nextIndex = currentQuestionIndex + 1;
           setCurrentQuestionIndex(nextIndex);
@@ -336,12 +481,12 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
 
     if (!profile.anonymousCode.trim()) {
-      setSubmissionError({ message: '匿名代号不能为空。' });
+      setSubmissionError({ message: '姓名或编号不能为空。' });
       return false;
     }
 
-    if (!profile.age || Number.isNaN(profile.age)) {
-      setSubmissionError({ message: '请填写有效的年龄。' });
+    if (profile.age === null || Number.isNaN(profile.age)) {
+      setSubmissionError({ message: '请填写有效的年龄（16-120岁）。' });
       return false;
     }
 
@@ -375,13 +520,15 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
       if (response.status === 409) {
         setSubmissionError({ message: '您已提交过本次测评，请等待后台处理。' });
-        setIsSubmitting(false);
         return;
       }
 
       if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data?.message || '提交失败，请稍后再试');
+        const data = await response.json().catch(() => null);
+        const extractedMessages = extractErrorMessages(data?.message ?? data);
+        const message =
+          extractedMessages.length > 0 ? extractedMessages.join('；') : '提交失败，请稍后再试';
+        throw new Error(message);
       }
 
       if (typeof window !== 'undefined') {
@@ -390,10 +537,59 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
       router.push(`/complete?code=${instrument.code}`);
     } catch (error) {
-      setSubmissionError({ message: (error as Error).message });
+      setSubmissionError({
+        message: error instanceof Error && error.message ? error.message : '提交失败，请稍后再试',
+      });
+    } finally {
       setIsSubmitting(false);
     }
   };
+
+  const renderTopNavigation = () => (
+    <div className="sticky top-0 z-20 -mx-4 flex items-center justify-between gap-3 border-b border-slate-700/60 bg-slate-900/95 px-4 py-2 backdrop-blur-sm">
+      <Link
+        href="/"
+        className="flex items-center gap-2 rounded-md px-2 py-1 text-sm font-medium text-slate-200 transition-colors hover:text-white"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+        >
+          <path d="M19 12H5" />
+          <path d="M12 19l-7-7 7-7" />
+        </svg>
+        <span>返回首页</span>
+      </Link>
+
+      {(currentStep === 'questions' || currentStep === 'review') && (
+        <button
+          type="button"
+          onClick={() => {
+            setCurrentStep('profile');
+            persistState(responses, profile, 'profile', currentQuestionIndex);
+          }}
+          className="flex items-center gap-2 rounded-md bg-transparent px-2 py-1 text-sm font-medium text-slate-200 transition-colors hover:text-white"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          <span>修改信息</span>
+        </button>
+      )}
+    </div>
+  );
 
   const renderProgressHeader = () => (
     <div className={uiStyles.card}>
@@ -405,28 +601,22 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               已答{answeredCount}题 · {progress}%完成
             </div>
           </div>
-          <div style={{ width: '100%', height: '8px', backgroundColor: '#e5e7eb', borderRadius: '4px', overflow: 'hidden' }}>
-            <div style={{
-              width: `${progress}%`,
-              height: '100%',
-              backgroundColor: '#3b82f6',
-              transition: 'width 0.3s ease'
-            }} />
+          <div className={assessmentStyles.progressContainer}>
+            <div
+              className={assessmentStyles.progressBar}
+              style={{ width: `${progress}%` }}
+              data-progress={progress >= 100 ? '100' : progress >= 75 ? '75' : undefined}
+            />
           </div>
         </div>
-      ) : (
-        <div className="text-sm text-slate-300">
-          {currentStep === 'profile' && '基本信息'}
-          {currentStep === 'preferences' && '无障碍设置'}
-          {currentStep === 'review' && '确认提交'}
-        </div>
-      )}
+      ) : null}
     </div>
   );
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
-      {renderProgressHeader()}
+    <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-4 px-4 pb-16 pt-2">
+      {renderTopNavigation()}
+      {currentStep === 'questions' && renderProgressHeader()}
 
       {currentStep === 'profile' && (
         <section className={uiStyles.card}>
@@ -434,7 +624,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           <div className="space-y-4">
             <label className="block">
               <span className="text-sm font-medium text-slate-300 mb-2 block">
-                匿名代号 <span className="text-red-400">*</span>
+                姓名或编号 <span className="text-red-400">*</span>
               </span>
               <input
                 required
@@ -442,7 +632,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                 value={profile.anonymousCode}
                 onChange={(event) => handleProfileChange('anonymousCode', event.target.value)}
                 placeholder="用于识别重复提交"
-                className="w-full"
+                className={uiStyles.input}
               />
             </label>
 
@@ -453,15 +643,60 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               <input
                 required
                 type="number"
-                min={18}
+                inputMode="numeric"
+                pattern="[0-9]*"
+                min={16}
                 max={120}
-                value={profile.age}
+                value={ageInputValue}
                 onChange={(event) => {
-                  const value = Number(event.target.value);
-                  handleProfileChange('age', Number.isNaN(value) ? 0 : value);
+                  const nextValue = event.target.value;
+                  setAgeInputValue(nextValue);
+                  setSubmissionError(null);
+
+                  if (nextValue.trim() === '') {
+                    handleProfileChange('age', null);
+                    setAgeFieldError(null);
+                    return;
+                  }
+
+                  const numericValue = Number(nextValue);
+
+                  if (Number.isNaN(numericValue)) {
+                    handleProfileChange('age', null);
+                    setAgeFieldError('请输入数字');
+                    return;
+                  }
+
+                  if (numericValue < 16 || numericValue > 120) {
+                    handleProfileChange('age', null);
+                    setAgeFieldError('年龄需在16至120岁之间');
+                    return;
+                  }
+
+                  handleProfileChange('age', numericValue);
+                  setAgeFieldError(null);
                 }}
-                className="w-full"
+                onBlur={() => {
+                  if (ageInputValue.trim() === '') {
+                    setAgeFieldError('请填写年龄');
+                    handleProfileChange('age', null);
+                    return;
+                  }
+
+                  if (profile.age === null) {
+                    setAgeFieldError('年龄需在16至120岁之间');
+                  }
+                }}
+                aria-invalid={ageFieldError ? 'true' : undefined}
+                aria-describedby={ageFieldError ? 'age-field-error' : undefined}
+                placeholder="请输入您的年龄 (16-120岁)"
+                className={`${uiStyles.input} ${ageFieldError ? 'border-rose-500 focus:ring-rose-400' : ''}`}
               />
+              {ageFieldError ? (
+                <p id="age-field-error" className="mt-2 text-sm text-rose-300">
+                  {ageFieldError}
+                </p>
+              ) : null}
             </label>
 
             <label className="block">
@@ -473,7 +708,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                 onChange={(event) =>
                   handleProfileChange('gender', event.target.value as ProfileState['gender'])
                 }
-                className="w-full"
+                className={uiStyles.select}
               >
                 <option value="male">男性</option>
                 <option value="female">女性</option>
@@ -485,72 +720,64 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               <span className="text-sm font-medium text-slate-300 mb-2 block">
                 教育程度（选填）
               </span>
-              <input
-                type="text"
+              <select
                 value={profile.educationLevel ?? ''}
                 onChange={(event) =>
                   handleProfileChange('educationLevel', event.target.value || undefined)
                 }
-                placeholder="如：本科、研究生等"
-                className="w-full"
-              />
+                className={uiStyles.select}
+              >
+                <option value="">请选择教育程度</option>
+                <option value="初中及以下">初中及以下</option>
+                <option value="高中/中专">高中/中专</option>
+                <option value="大专">大专</option>
+                <option value="本科">本科</option>
+                <option value="硕士">硕士</option>
+                <option value="博士">博士</option>
+              </select>
             </label>
 
             <label className="block">
               <span className="text-sm font-medium text-slate-300 mb-2 block">
                 婚姻状况（选填）
               </span>
-              <input
-                type="text"
+              <select
                 value={profile.maritalStatus ?? ''}
                 onChange={(event) =>
                   handleProfileChange('maritalStatus', event.target.value || undefined)
                 }
-                placeholder="如：单身、已婚、离异等"
-                className="w-full"
-              />
-            </label>
-          </div>
-        </section>
-      )}
-
-      {currentStep === 'preferences' && (
-        <section className={uiStyles.card}>
-          <h2 className="text-lg font-semibold text-white mb-4">无障碍设置</h2>
-          <div className="space-y-4">
-            <label className="block">
-              <span className="text-sm font-medium text-slate-300 mb-2 block">文字大小</span>
-              <select
-                value={prefs.textScale}
-                onChange={(event) =>
-                  setPrefs({ ...prefs, textScale: event.target.value as typeof prefs.textScale })
-                }
-                className="w-full"
+                className={uiStyles.select}
               >
-                <option value="normal">标准大小</option>
-                <option value="large">大字体</option>
+                <option value="">请选择婚姻状况</option>
+                <option value="单身">单身</option>
+                <option value="恋爱中">恋爱中</option>
+                <option value="已婚">已婚</option>
+                <option value="离婚">离婚</option>
+                <option value="丧偶">丧偶</option>
               </select>
             </label>
 
-            <label className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={prefs.highContrast}
-                onChange={(event) => setPrefs({ ...prefs, highContrast: event.target.checked })}
-                className="w-5 h-5"
-              />
-              <span className="text-sm text-slate-300">启用高对比度模式</span>
-            </label>
-
-            <label className="flex items-center gap-3">
-              <input
-                type="checkbox"
-                checked={prefs.crisisShortcut}
-                onChange={(event) => setPrefs({ ...prefs, crisisShortcut: event.target.checked })}
-                className="w-5 h-5"
-              />
-              <span className="text-sm text-slate-300">在首页显示危机资源快捷入口</span>
-            </label>
+            <div className="border-t border-slate-600 pt-6 mt-6">
+              <h3 className="text-lg font-semibold text-white mb-4">无障碍设置</h3>
+              <div className="space-y-4">
+                <label className="block">
+                  <span className="text-sm font-medium text-slate-300 mb-2 block">文字大小</span>
+                  <select
+                    value={prefs.textScale}
+                    onChange={(event) =>
+                      setPrefs({
+                        ...prefs,
+                        textScale: event.target.value as typeof prefs.textScale,
+                      })
+                    }
+                    className={uiStyles.select}
+                  >
+                    <option value="normal">标准大小</option>
+                    <option value="large">大字体</option>
+                  </select>
+                </label>
+              </div>
+            </div>
           </div>
         </section>
       )}
@@ -613,7 +840,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
               return (
                 <div className="space-y-3">
-                  {options.map((score, index) => (
+                  {options.map((score) => (
                     <label key={score} className="block cursor-pointer">
                       <input
                         type="radio"
@@ -622,13 +849,14 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                         checked={responses[currentQuestion.id] === score}
                         onChange={() => handleResponseChange(currentQuestion.id, score)}
                         className="sr-only"
+                        aria-label={`${scoreLabels[score - 1] || `选项${score}`} - 分数${score}`}
                       />
                       <div
                         className={`
                       flex items-center justify-between rounded-xl border-2 p-4 text-sm font-medium transition-all
                       ${
                         responses[currentQuestion.id] === score
-                          ? 'border-blue-400 bg-blue-900/40 text-white ring-1 ring-blue-400/50'
+                          ? `border-blue-400 bg-blue-900/40 text-white ring-1 ring-blue-400/50 ${assessmentStyles.answeredOption}`
                           : 'border-slate-600 text-slate-400 hover:border-slate-500 hover:bg-slate-600/30'
                       }
                     `}
@@ -699,7 +927,9 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               <h3 className="font-medium text-white mb-2">基本信息</h3>
               <div className="text-sm text-slate-300 space-y-1">
                 <p>匿名代号：{profile.anonymousCode}</p>
-                <p>年龄：{profile.age} 岁</p>
+                <p>
+                  年龄：{profile.age !== null ? `${profile.age} 岁` : '未填写'}
+                </p>
                 <p>
                   性别：
                   {profile.gender === 'male'
@@ -808,7 +1038,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
                 className={`${uiStyles.buttonPrimary} flex-1`}
                 disabled={currentStep === 'profile' && !isProfileFilled}
               >
-                下一步
+                {currentStep === 'profile' && isReturningToEdit ? '继续填写' : '下一步'}
               </button>
             )}
           </div>

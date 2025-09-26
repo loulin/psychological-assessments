@@ -1,0 +1,51 @@
+/* Assessment Form Specific Styles */
+
+.progressContainer {
+  width: 100%;
+  height: 0.5rem;
+  background-color: rgb(226 232 240);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: linear-gradient(90deg, rgb(59 130 246) 0%, rgb(37 99 235) 100%);
+  transition: all 300ms ease-out;
+  border-radius: 9999px;
+}
+
+/* Dark theme / High contrast support */
+[data-high-contrast='true'] .progressContainer {
+  background-color: rgb(241 245 249);
+  border: 1px solid rgb(203 213 225);
+}
+
+[data-high-contrast='true'] .progressBar {
+  background: linear-gradient(90deg, rgb(37 99 235) 0%, rgb(29 78 216) 100%);
+}
+
+/* Visual feedback for progress milestones */
+.progressBar[data-progress="100"] {
+  background: linear-gradient(90deg, rgb(34 197 94) 0%, rgb(22 163 74) 100%);
+}
+
+.progressBar[data-progress="75"] {
+  background: linear-gradient(90deg, rgb(96 165 250) 0%, rgb(59 130 246) 100%);
+}
+
+/* Answered question option styles */
+.answeredOption {
+  background-color: rgba(59, 130, 246, 0.05);
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+.answeredOption:hover {
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+/* High contrast mode for answered options */
+[data-high-contrast='true'] .answeredOption {
+  background-color: rgba(37, 99, 235, 0.08);
+  border-color: rgba(37, 99, 235, 0.3);
+}

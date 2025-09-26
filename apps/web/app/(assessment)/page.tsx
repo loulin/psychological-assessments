@@ -33,7 +33,43 @@ const rawServerApiBase =
 const SERVER_API_BASE = normalizeBase(rawServerApiBase);
 const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? 'support@example.com';
 
+// 开发环境测试数据
+const DEVELOPMENT_ASSESSMENTS: AssessmentSummary[] = [
+  {
+    code: 'SAS',
+    name: '焦虑自评量表 (SAS)',
+    type: 'self_report',
+    version: '1.0',
+    itemCount: 20,
+    estimatedMinutes: 5,
+    references: ['Zung, W.W.K. (1971)'],
+  },
+  {
+    code: 'SDS',
+    name: '抑郁自评量表 (SDS)',
+    type: 'self_report',
+    version: '1.0',
+    itemCount: 20,
+    estimatedMinutes: 5,
+    references: ['Zung, W.W.K. (1965)'],
+  },
+  {
+    code: 'SCL90',
+    name: '症状自评量表-90 (SCL-90)',
+    type: 'self_report',
+    version: '1.0',
+    itemCount: 90,
+    estimatedMinutes: 15,
+    references: ['Derogatis, L.R. (1977)'],
+  },
+];
+
 async function fetchAssessments(token: string | undefined): Promise<AssessmentSummary[]> {
+  // 在开发环境中返回测试数据
+  if (process.env.NODE_ENV === 'development') {
+    return DEVELOPMENT_ASSESSMENTS;
+  }
+
   if (!token) {
     return [];
   }
@@ -58,6 +94,14 @@ async function fetchAssessments(token: string | undefined): Promise<AssessmentSu
 }
 
 async function fetchSubmissionStatus(token: string | undefined): Promise<SubmissionStatus | null> {
+  // 在开发环境中返回空状态，显示所有量表都可以开始测试
+  if (process.env.NODE_ENV === 'development') {
+    return {
+      completed: false,
+      instrumentCodes: [],
+    };
+  }
+
   if (!token) {
     return null;
   }
@@ -87,7 +131,12 @@ export default async function AssessmentHomePage({
   searchParams?: { auth?: string; session?: string };
 }) {
   const cookieStore = cookies();
-  const token = cookieStore.get('wx_openid_token')?.value;
+  let token = cookieStore.get('wx_openid_token')?.value;
+
+  // 在开发环境中模拟一个token
+  if (process.env.NODE_ENV === 'development' && !token) {
+    token = 'dev-mock-token';
+  }
 
   const [assessments, status] = await Promise.all([
     fetchAssessments(token),
@@ -100,7 +149,8 @@ export default async function AssessmentHomePage({
   );
 
   const combinedAssessmentPath = '/MHC';
-  const showLegacyList = false;
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  const showLegacyList = isDevelopment || false;
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">

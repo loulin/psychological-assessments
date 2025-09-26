@@ -866,7 +866,6 @@ textarea:focus-visible {
   }
 }
 
-
 /* Print styles */
 @media print {
   .sticky {
