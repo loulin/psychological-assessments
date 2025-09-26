@@ -64,6 +64,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   const [currentStep, setCurrentStep] = useState<
     'profile' | 'preferences' | 'questions' | 'review'
   >('profile');
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, number>>({});
   const [profile, setProfile] = useState<ProfileState>({ ...DEFAULT_PROFILE });
   const [prefs, setPrefs] = useAccessibilityPrefs();
@@ -146,6 +147,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           responses?: Record<string, number>;
           profile?: ProfileState;
           currentStep?: string;
+          currentQuestionIndex?: number;
         };
 
         if (parsed.responses && typeof parsed.responses === 'object') {
@@ -170,6 +172,10 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         ) {
           setCurrentStep(parsed.currentStep);
         }
+
+        if (typeof parsed.currentQuestionIndex === 'number' && parsed.currentQuestionIndex >= 0) {
+          setCurrentQuestionIndex(Math.min(parsed.currentQuestionIndex, instrument.questions.length - 1));
+        }
       } catch (error) {
         console.warn('无法解析本地缓存，已忽略', error);
       }
@@ -182,7 +188,8 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     (
       nextResponses: Record<string, number>,
       nextProfile: ProfileState,
-      nextStep: typeof currentStep
+      nextStep: typeof currentStep,
+      nextQuestionIndex?: number
     ) => {
       if (!hydrated || typeof window === 'undefined') return;
       window.localStorage.setItem(
@@ -191,15 +198,36 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           responses: nextResponses,
           profile: nextProfile,
           currentStep: nextStep,
+          currentQuestionIndex: nextQuestionIndex ?? currentQuestionIndex,
         })
       );
     },
-    [hydrated, storageKey]
+    [hydrated, storageKey, currentQuestionIndex]
   );
 
   useEffect(() => {
     persistState(responses, profile, currentStep);
-  }, [hydrated, storageKey, responses, profile, currentStep, persistState]);
+  }, [hydrated, storageKey, responses, profile, currentStep, currentQuestionIndex, persistState]);
+
+  const currentQuestion = instrument.questions[currentQuestionIndex];
+  const isCurrentQuestionAnswered = currentQuestion ? Boolean(responses[currentQuestion.id]) : false;
+
+  const nextQuestion = () => {
+    if (!isCurrentQuestionAnswered) return;
+    if (currentQuestionIndex < instrument.questions.length - 1) {
+      const nextIndex = currentQuestionIndex + 1;
+      setCurrentQuestionIndex(nextIndex);
+      persistState(responses, profile, currentStep, nextIndex);
+    }
+  };
+
+  const prevQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      const prevIndex = currentQuestionIndex - 1;
+      setCurrentQuestionIndex(prevIndex);
+      persistState(responses, profile, currentStep, prevIndex);
+    }
+  };
 
   const answeredCount = instrument.questions.reduce(
     (count, question) => (responses[question.id] ? count + 1 : count),
@@ -236,7 +264,12 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     if (nextIndex < stepOrder.length) {
       const nextStepValue = stepOrder[nextIndex];
       setCurrentStep(nextStepValue);
-      persistState(responses, profile, nextStepValue);
+      // 如果进入问题步骤，重置问题索引为0
+      const questionIndex = nextStepValue === 'questions' ? 0 : currentQuestionIndex;
+      if (nextStepValue === 'questions') {
+        setCurrentQuestionIndex(0);
+      }
+      persistState(responses, profile, nextStepValue, questionIndex);
       setSubmissionError(null);
     }
   };
@@ -246,7 +279,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     if (prevIndex >= 0) {
       const prevStepValue = stepOrder[prevIndex];
       setCurrentStep(prevStepValue);
-      persistState(responses, profile, prevStepValue);
+      persistState(responses, profile, prevStepValue, currentQuestionIndex);
       setSubmissionError(null);
     }
   };
@@ -258,7 +291,17 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
     setResponses((prev) => {
       const updated = { ...prev, [questionId]: value };
-      persistState(updated, profile, currentStep);
+      persistState(updated, profile, currentStep, currentQuestionIndex);
+
+      // 如果回答了当前题目，自动跳转到下一题（延迟一下给用户看到选择反馈）
+      if (questionId === currentQuestion?.id && currentQuestionIndex < instrument.questions.length - 1) {
+        setTimeout(() => {
+          const nextIndex = currentQuestionIndex + 1;
+          setCurrentQuestionIndex(nextIndex);
+          persistState(updated, profile, currentStep, nextIndex);
+        }, 300);
+      }
+
       return updated;
     });
   };
@@ -269,7 +312,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   ) => {
     setProfile((prev) => {
       const updated = { ...prev, [key]: value };
-      persistState(responses, updated, currentStep);
+      persistState(responses, updated, currentStep, currentQuestionIndex);
       return updated;
     });
   };
@@ -352,56 +395,30 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
   };
 
-  const renderStepIndicator = () => (
+  const renderProgressHeader = () => (
     <div className={uiStyles.card}>
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-xl font-semibold text-white">{instrument.name}</h1>
-        <div className="text-sm text-slate-400">
-          {currentStepIndex + 1} / {totalSteps}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2 mb-4">
-        {stepOrder.map((step, index) => (
-          <div key={step} className="flex items-center flex-1">
-            <div
-              className={`
-              w-8 h-8 rounded-full flex items-center justify-center text-xs font-medium
-              ${
-                index <= currentStepIndex ? 'bg-blue-500 text-white' : 'bg-slate-600 text-slate-400'
-              }
-            `}
-            >
-              {index + 1}
+      {currentStep === 'questions' ? (
+        <div className="space-y-3">
+          <div className="flex justify-between items-center">
+            <h1 className="text-lg font-medium text-white">{instrument.name}</h1>
+            <div className="text-sm text-slate-400">
+              已答{answeredCount}题 · {progress}%完成
             </div>
-            {index < stepOrder.length - 1 && (
-              <div
-                className={`
-                flex-1 h-0.5 mx-2
-                ${index < currentStepIndex ? 'bg-blue-500' : 'bg-slate-600'}
-              `}
-              />
-            )}
           </div>
-        ))}
-      </div>
-
-      <div className="text-sm text-slate-300">
-        {currentStep === 'profile' && '基本信息'}
-        {currentStep === 'preferences' && '无障碍设置'}
-        {currentStep === 'questions' &&
-          `测评问题 (${answeredCount}/${instrument.questions.length})`}
-        {currentStep === 'review' && '确认提交'}
-      </div>
-
-      {currentStep === 'questions' && (
-        <div className="mt-3">
-          <div className="w-full bg-slate-600 rounded-full h-2">
-            <div
-              className="bg-blue-500 h-2 rounded-full transition-all duration-300"
-              style={{ width: `${progress}%` }}
-            />
+          <div style={{ width: '100%', height: '8px', backgroundColor: '#e5e7eb', borderRadius: '4px', overflow: 'hidden' }}>
+            <div style={{
+              width: `${progress}%`,
+              height: '100%',
+              backgroundColor: '#3b82f6',
+              transition: 'width 0.3s ease'
+            }} />
           </div>
+        </div>
+      ) : (
+        <div className="text-sm text-slate-300">
+          {currentStep === 'profile' && '基本信息'}
+          {currentStep === 'preferences' && '无障碍设置'}
+          {currentStep === 'review' && '确认提交'}
         </div>
       )}
     </div>
@@ -409,7 +426,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
 
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-8">
-      {renderStepIndicator()}
+      {renderProgressHeader()}
 
       {currentStep === 'profile' && (
         <section className={uiStyles.card}>
@@ -538,79 +555,139 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         </section>
       )}
 
-      {currentStep === 'questions' && (
+      {currentStep === 'questions' && currentQuestion && (
         <section className="space-y-4">
-          {instrument.questions.map((question, index) => (
-            <div key={question.id} className={uiStyles.card}>
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="flex-1">
-                  <div className="text-sm text-slate-400 mb-2">
-                    问题 {index + 1} / {instrument.questions.length}
-                  </div>
-                  <h3 className="text-base font-medium text-white leading-relaxed">
-                    {question.label}
-                  </h3>
+          <div className={uiStyles.card}>
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div className="flex-1">
+                <div className="text-sm text-slate-400 mb-2">
+                  问题 {currentQuestionIndex + 1} / {instrument.questions.length}
                 </div>
-                {responses[question.id] && (
-                  <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
-                    <svg
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      className="text-green-400"
-                    >
-                      <polyline points="20,6 9,17 4,12" />
-                    </svg>
-                  </div>
-                )}
+                <h3 className="text-base font-medium text-white leading-relaxed">
+                  {currentQuestion.label}
+                </h3>
               </div>
+              {responses[currentQuestion.id] && (
+                <div className="flex-shrink-0 w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    className="text-green-400"
+                  >
+                    <polyline points="20,6 9,17 4,12" />
+                  </svg>
+                </div>
+              )}
+            </div>
 
-              {(() => {
-                const optionEntry = questionOptions.get(question.id);
-                const options = optionEntry?.options ?? defaultOptions;
-                const gridClass = getGridColumnsClass(
-                  options.length || longestOptionCount || defaultOptions.length
-                );
+            {(() => {
+              const optionEntry = questionOptions.get(currentQuestion.id);
+              const options = optionEntry?.options ?? defaultOptions;
 
-                return (
-                  <div className={`grid grid-cols-2 gap-2 ${gridClass || defaultGridClass}`}>
-                    {options.map((score) => (
-                      <label key={score} className="block cursor-pointer">
-                        <input
-                          type="radio"
-                          name={question.id}
-                          value={score}
-                          checked={responses[question.id] === score}
-                          onChange={() => handleResponseChange(question.id, score)}
-                          className="sr-only"
-                        />
-                        <div
-                          className={`
-                      flex h-12 items-center justify-center rounded-xl border-2 text-sm font-medium transition-all
+              // 根据题目ID判断所属量表，确定正确的分数标签
+              const getScoreLabels = (questionId: string, optionsLength: number) => {
+                if (questionId.startsWith('SAS_')) {
+                  // SAS焦虑自评量表：4点量表
+                  return ['没有或很少时间有', '有时有', '大部分时间有', '绝大部分或全部时间都有'];
+                } else if (questionId.startsWith('SDS_')) {
+                  // SDS抑郁自评量表：4点量表
+                  return ['从无或偶尔', '有时', '经常', '总是如此'];
+                } else if (questionId.startsWith('SCL90_')) {
+                  // SCL-90症状自评量表：5点量表
+                  return ['没有', '很轻', '中度', '偏重', '严重'];
+                } else {
+                  // 默认通用标签
+                  if (optionsLength === 4) {
+                    return ['从无或偶尔', '有时', '经常', '总是如此'];
+                  } else {
+                    return ['没有', '很轻', '中度', '偏重', '严重'];
+                  }
+                }
+              };
+
+              const scoreLabels = getScoreLabels(currentQuestion.id, options.length);
+
+              return (
+                <div className="space-y-3">
+                  {options.map((score, index) => (
+                    <label key={score} className="block cursor-pointer">
+                      <input
+                        type="radio"
+                        name={currentQuestion.id}
+                        value={score}
+                        checked={responses[currentQuestion.id] === score}
+                        onChange={() => handleResponseChange(currentQuestion.id, score)}
+                        className="sr-only"
+                      />
+                      <div
+                        className={`
+                      flex items-center justify-between rounded-xl border-2 p-4 text-sm font-medium transition-all
                       ${
-                        responses[question.id] === score
-                          ? 'border-blue-500 bg-blue-500/20 text-blue-300'
+                        responses[currentQuestion.id] === score
+                          ? 'border-blue-400 bg-blue-900/40 text-white ring-1 ring-blue-400/50'
                           : 'border-slate-600 text-slate-400 hover:border-slate-500 hover:bg-slate-600/30'
                       }
                     `}
-                        >
-                          {score}
-                        </div>
-                      </label>
-                    ))}
-                  </div>
-                );
-              })()}
+                      >
+                        <span className="flex-1">{scoreLabels[score - 1] || `选项${score}`}</span>
+                        <span className="text-lg font-semibold">{score}</span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
 
-              <div className="mt-3 flex justify-between text-xs text-slate-400">
-                <span aria-hidden="true">从不</span>
-                <span aria-hidden="true">总是</span>
-              </div>
-            </div>
-          ))}
+          {/* 导航按钮 */}
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={prevQuestion}
+              disabled={currentQuestionIndex === 0}
+              className={`${uiStyles.buttonSecondary} flex-1 ${
+                currentQuestionIndex === 0 ? 'opacity-50 cursor-not-allowed' : ''
+              }`}
+            >
+              上一题
+            </button>
+
+            {currentQuestionIndex < instrument.questions.length - 1 ? (
+              <button
+                type="button"
+                onClick={nextQuestion}
+                disabled={!isCurrentQuestionAnswered}
+                className={`${uiStyles.buttonPrimary} flex-1 ${
+                  !isCurrentQuestionAnswered ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                下一题
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const nextIndex = currentStepIndex + 1;
+                  if (nextIndex < stepOrder.length) {
+                    const nextStepValue = stepOrder[nextIndex];
+                    setCurrentStep(nextStepValue);
+                    persistState(responses, profile, nextStepValue, currentQuestionIndex);
+                    setSubmissionError(null);
+                  }
+                }}
+                disabled={answeredCount < instrument.questions.length}
+                className={`${uiStyles.buttonPrimary} flex-1 ${
+                  answeredCount < instrument.questions.length ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+              >
+                完成答题
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -693,48 +770,50 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         </div>
       )}
 
-      <div className="sticky bottom-6 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent pt-6">
-        <div className="flex gap-3">
-          {currentStepIndex > 0 && (
-            <button
-              type="button"
-              onClick={prevStep}
-              className={`${uiStyles.buttonSecondary} flex-1`}
-              disabled={isSubmitting}
-            >
-              上一步
-            </button>
-          )}
+      {currentStep !== 'questions' && (
+        <div className="sticky bottom-6 bg-gradient-to-t from-slate-900 via-slate-900/80 to-transparent pt-6">
+          <div className="flex gap-3">
+            {currentStepIndex > 0 && (
+              <button
+                type="button"
+                onClick={prevStep}
+                className={`${uiStyles.buttonSecondary} flex-1`}
+                disabled={isSubmitting}
+              >
+                上一步
+              </button>
+            )}
 
-          {currentStep === 'review' ? (
-            <button
-              type="button"
-              onClick={handleSubmit}
-              className={`${uiStyles.buttonPrimary} flex-1`}
-              disabled={isSubmitting || answeredCount < instrument.questions.length}
-              aria-busy={isSubmitting}
-            >
-              {isSubmitting ? (
-                <div className="flex items-center gap-2">
-                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                  <span>提交中...</span>
-                </div>
-              ) : (
-                '确认提交'
-              )}
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={nextStep}
-              className={`${uiStyles.buttonPrimary} flex-1`}
-              disabled={currentStep === 'profile' && !isProfileFilled}
-            >
-              {currentStep === 'questions' ? '下一步：确认' : '下一步'}
-            </button>
-          )}
+            {currentStep === 'review' ? (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                className={`${uiStyles.buttonPrimary} flex-1`}
+                disabled={isSubmitting || answeredCount < instrument.questions.length}
+                aria-busy={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <div className="flex items-center gap-2">
+                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    <span>提交中...</span>
+                  </div>
+                ) : (
+                  '确认提交'
+                )}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={nextStep}
+                className={`${uiStyles.buttonPrimary} flex-1`}
+                disabled={currentStep === 'profile' && !isProfileFilled}
+              >
+                下一步
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

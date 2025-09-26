@@ -13,9 +13,7 @@ describe('VerificationLinkService', () => {
     record: vi.fn<(input: CreateVerificationAuditInput) => Promise<void>>(),
   };
   const eventsLogger = {
-    logWeChatSession: vi.fn<
-      (event: Parameters<EventsLogger['logWeChatSession']>[0]) => void
-    >(),
+    logWeChatSession: vi.fn<(event: Parameters<EventsLogger['logWeChatSession']>[0]) => void>(),
   };
   const hashOpenId = vi.fn((value: string) => `hash:${value}`);
   const config = {

@@ -131,7 +131,7 @@ function buildCompositeInstrumentConfig(): InstrumentConfig {
       questionRanges[compositeId] = { ...config.responseRange };
 
       const questionLabel = config.questions[itemId] ?? `题目 ${itemId}`;
-      questions[compositeId] = `${config.name} · ${questionLabel}`;
+      questions[compositeId] = questionLabel;
 
       const originalDimensions = config.dimensionMap.get(itemId) ?? [];
       const mappedDimensions = originalDimensions.map((dim) => `${prefix.toLowerCase()}_${dim}`);

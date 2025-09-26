@@ -3,11 +3,19 @@ function resolveSelfHost() {
   try {
     const cmdLine = db.serverCmdLineOpts();
     const port = cmdLine.parsed?.net?.port ?? 27017;
-    const hostname = db.hostInfo().system.hostname;
-    return `${hostname}:${port}`;
+
+    const configuredHost = (process.env.MONGO_INIT_REPLICA_HOST || '').trim();
+    if (configuredHost.length > 0) {
+      return configuredHost.includes(':')
+        ? configuredHost
+        : `${configuredHost}:${port}`;
+    }
+
+    const serviceHost = (process.env.MONGO_INIT_SERVICE_NAME || '').trim() || 'mongo';
+    return `${serviceHost}:${port}`;
   } catch (error) {
-    print('无法读取实例主机信息，使用默认 host', error);
-    return 'localhost:27017';
+    print('无法读取实例主机信息，使用默认 host', stringify(error));
+    return 'mongo:27017';
   }
 }
 
