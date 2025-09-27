@@ -29,6 +29,7 @@ interface ExportRecord {
   standardScore?: number;
   dimensionScores: Record<string, number>;
   severityLevel?: string;
+  dimensionInterpretations: Record<string, string>;
   responses: Record<string, number>;
   algorithmVersion: string;
   scoredAt?: Date;
@@ -71,9 +72,8 @@ function parseArgs(argv: string[]): CliOptions {
 }
 
 async function fetchSubmissions(start: Date, end: Date) {
-  return prisma.assessmentSubmission.findMany({
+  const submissions = await prisma.assessmentSubmission.findMany({
     where: {
-      deletedAt: null,
       submittedAt: {
         gte: start,
         lte: end,
@@ -84,6 +84,8 @@ async function fetchSubmissions(start: Date, end: Date) {
       scoreReport: true,
     },
   });
+
+  return submissions.filter((submission) => submission.deletedAt == null);
 }
 
 function toExportRecords(
@@ -97,6 +99,8 @@ function toExportRecords(
           rawScore: submission.scoreReport.rawScore,
           standardScore: submission.scoreReport.standardScore ?? undefined,
           dimensionScores: submission.scoreReport.dimensionScores as Record<string, number>,
+          dimensionInterpretations:
+            (submission.scoreReport.interpretations as Record<string, string> | undefined) ?? {},
           severityLevel: submission.scoreReport.severityLevel ?? undefined,
           algorithmVersion: submission.scoreReport.algorithmVersion,
           scoredAt: submission.scoreReport.scoredAt,
@@ -106,6 +110,16 @@ function toExportRecords(
           instrumentVersion: submission.instrumentVersion,
           responses: submission.responses as Record<string, number>,
         });
+
+    const shouldRescoreForInterpretations = Boolean(submission.scoreReport) &&
+      Object.keys(scoringResult.dimensionInterpretations ?? {}).length === 0;
+
+    const interpretationSource = shouldRescoreForInterpretations
+      ? scoreInstrument(submission.instrumentCode as InstrumentCode, {
+          instrumentVersion: submission.instrumentVersion,
+          responses: submission.responses as Record<string, number>,
+        }).dimensionInterpretations
+      : scoringResult.dimensionInterpretations ?? {};
 
     return {
       submissionId: submission.id,
@@ -117,6 +131,7 @@ function toExportRecords(
       standardScore: scoringResult.standardScore,
       dimensionScores: scoringResult.dimensionScores,
       severityLevel: scoringResult.severityLevel,
+      dimensionInterpretations: interpretationSource,
       responses: submission.responses as Record<string, number>,
       algorithmVersion: scoringResult.algorithmVersion,
       scoredAt: submission.scoreReport?.scoredAt,
@@ -127,21 +142,23 @@ function toExportRecords(
 
 function buildCsv(records: ExportRecord[]): string {
   const headers = [
-    'submission_id',
-    'anonymous_code',
-    'instrument_code',
-    'instrument_version',
-    'submitted_at',
-    'raw_score',
-    'standard_score',
-    'dimension_scores',
-    'severity_level',
-    'algorithm_version',
-    'score_operator',
+    '提交记录ID',
+    '匿名编号',
+    '量表编码',
+    '量表版本',
+    '提交时间',
+    '原始分',
+    '标准分',
+    '维度得分',
+    '严重等级',
+    '算法版本',
+    '评分操作人',
+    '维度解读',
   ];
 
   const lines = records.map((record) => {
     const dimensionScores = JSON.stringify(record.dimensionScores);
+    const dimensionInterpretations = JSON.stringify(record.dimensionInterpretations);
     return [
       record.submissionId,
       record.anonymousCode,
@@ -154,6 +171,7 @@ function buildCsv(records: ExportRecord[]): string {
       record.severityLevel ?? '',
       record.algorithmVersion,
       record.scoreOperator,
+      dimensionInterpretations,
     ]
       .map((value) => (typeof value === 'string' ? `"${value.replace(/"/g, '""')}"` : value))
       .join(',');
@@ -278,7 +296,7 @@ async function main() {
     JSON.stringify(
       {
         dryRun: false,
-        records: outputs.length,
+        recordCount: records.length,
         outputPaths: outputs,
       },
       null,

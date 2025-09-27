@@ -19,28 +19,38 @@ docker compose up -d
 首次启动前可执行 `pnpm install` 以减少容器内安装时间。生产部署建议分别构建前后端产物，并使用云端 MongoDB 或托管 Atlas。
 
 ## 3. 环境变量
-关键变量集中在 `.env.example`：
-- `WECHAT_APP_ID` / `WECHAT_APP_SECRET`：微信公众平台配置。
-- `WECHAT_MESSAGE_TOKEN`：WeChat 服务器签名校验用的 Token。
-- `WECHAT_ENCODING_AES_KEY`：43 位 EncodingAESKey，启用消息加解密。
-- `WECHAT_SESSION_REDIRECT_BASE`：免密验证成功后跳转链接的根地址。
-- `MONGODB_URI` 与 `ENCRYPTION_KEY_PATH`：数据库连接与 FLE 主密钥。
-- `OPENID_HMAC_SECRET`：生成 OpenID hash 的 HMAC 密钥。
-- `EXPORT_OPERATOR`：导出/清理审计使用的操作员标识。
-- `SESSION_COOKIE_SECRET`：前端会话加密。
-- `NEXT_PUBLIC_*`：前端公开配置信息（API 地址、支持邮箱等）。
+- 所有变量说明与默认值均可在仓库根目录的 `.env.example` 中查阅。
+- 本地运行时推荐复制该文件为 `.env` 或 `.env.local`，仅覆盖当前环境所需的键值。
+- 宿主机执行工具脚本可借助 `.env.local` 或直接在命令前注入临时变量，生产环境需通过密钥管理系统分发敏感配置。
 
 ## 4. 例行操作
 ### 4.1 导出 30 天内的评分结果
+**容器内执行（推荐）**
 ```bash
+docker compose exec api pnpm tsx scripts/export_submissions.ts \
+  --start "2025-09-01T00:00:00Z" \
+  --end "2025-09-30T23:59:59Z" \
+  --format both \
+  --output-dir ./exports
+```
+
+**宿主机执行**
+```bash
+MONGODB_URI="mongodb://localhost:27020/assessments?replicaSet=rs0&directConnection=true" \
 pnpm tsx scripts/export_submissions.ts \
   --start "2025-09-01T00:00:00Z" \
   --end "2025-09-30T23:59:59Z" \
   --format both \
   --output-dir ./exports
 ```
+- 宿主机方式需确认 Docker 映射 27020 端口，并确保当前用户对 `exports/` 目录拥有写权限。
 - `--dry-run` 可预览记录数量与时间范围。
-- 成功执行会在 `export_audit_logs` 中写入审计条目，并输出 CSV/JSON。
+- 成功执行会在 `export_audit_logs` 中写入审计条目，同时输出 CSV/JSON 文件及对应校验和。
+
+### 4.4 查询测评即时结果
+- 前端提交后会立即展示文字解读，同时接口 `POST /assessments/:code/submissions` 的响应中包含相同结构的数据。
+- 运营可通过 `GET /submissions/me`（携带 `wx_openid_token` Cookie）查看最近一次提交的所有维度解读，包含 `dimensionInterpretations` 字段。
+- 导出脚本生成的 CSV/JSON 也新增 `维度解读` 列/字段，便于离线复核。
 
 ### 4.2 清理过期数据
 - 自动任务每日 01:00 运行，如需手动触发可执行：

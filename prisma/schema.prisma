@@ -47,6 +47,7 @@ model ScoreReport {
   rawScore         Float    @map("raw_score")
   standardScore    Float?   @map("standard_score")
   dimensionScores  Json     @map("dimension_scores")
+  interpretations  Json?    @map("interpretations")
   severityLevel    String?  @map("severity_level")
   algorithmCode    String   @map("algorithm_code")
   algorithmVersion String   @map("algorithm_version")

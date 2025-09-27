@@ -17,8 +17,20 @@ export const submitAssessmentSchema = z.object({
 export type SubmissionProfileDto = z.infer<typeof submissionProfileSchema>;
 export type SubmitAssessmentDto = z.infer<typeof submitAssessmentSchema>;
 
+export class SubmissionResultDto {
+  instrumentCode!: string;
+  instrumentVersion!: string;
+  rawScore!: number;
+  standardScore?: number;
+  severityLevel?: string;
+  dimensionScores!: Record<string, number>;
+  dimensionInterpretations!: Record<string, string>;
+  algorithmVersion!: string;
+}
+
 export class SubmissionResponseDto {
   submissionId!: string;
   submittedAt!: Date;
   message!: string;
+  result!: SubmissionResultDto;
 }

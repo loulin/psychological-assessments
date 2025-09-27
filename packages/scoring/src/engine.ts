@@ -1,6 +1,7 @@
 import type { InstrumentCode, InstrumentConfig } from './config-loader';
 import { loadInstrumentConfig } from './config-loader';
 import type { ScoreRequest, ScoreResult, SeverityLevel } from './types';
+import { interpretScore } from './interpretations';
 
 interface DimensionAccumulator {
   sum: number;
@@ -165,6 +166,13 @@ export function buildScoreResult(
   const severityLevel =
     overrides.severityLevel ?? applySeverity({ ...context, dimensionScores, standardScore });
 
+  const dimensionInterpretations = interpretScore(context.config.code, {
+    rawScore,
+    standardScore,
+    severityLevel,
+    dimensionScores,
+  });
+
   return {
     instrumentCode: config.code,
     instrumentVersion: request.instrumentVersion ?? config.version,
@@ -173,5 +181,6 @@ export function buildScoreResult(
     dimensionScores,
     severityLevel,
     algorithmVersion: config.algorithmVersion,
+    dimensionInterpretations,
   };
 }

@@ -15,4 +15,5 @@ export interface ScoreResult {
   dimensionScores: Record<string, number>;
   severityLevel?: SeverityLevel;
   algorithmVersion: string;
+  dimensionInterpretations: Record<string, string>;
 }

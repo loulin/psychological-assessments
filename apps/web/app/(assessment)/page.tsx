@@ -1,8 +1,10 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import Image from 'next/image';
 import { CrisisShortcut } from './CrisisShortcut';
 import uiStyles from '../../components/ui.module.css';
 import { ConsentNotice } from '../../components/ConsentNotice';
+import type { SubmissionResultSummary } from './types';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -21,6 +23,7 @@ interface SubmissionStatus {
   completed: boolean;
   completedAt?: string;
   instrumentCodes: string[];
+  result?: SubmissionResultSummary;
 }
 
 const normalizeBase = (url: string) => (url.endsWith('/') ? url.slice(0, -1) : url);
@@ -195,20 +198,14 @@ export default async function AssessmentHomePage({
               </div>
             </div>
             <div className="flex-shrink-0">
-              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center backdrop-blur-sm">
-                <svg
-                  width="32"
-                  height="32"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  className="text-blue-400"
-                >
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <circle cx="12" cy="19" r="3" />
-                </svg>
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 border border-blue-500/30 flex items-center justify-center backdrop-blur-sm overflow-hidden">
+                <Image
+                  src="/logo.png"
+                  alt="心理健康测评 Logo"
+                  width={48}
+                  height={48}
+                  className="rounded-full object-cover"
+                />
               </div>
             </div>
           </div>

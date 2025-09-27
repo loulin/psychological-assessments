@@ -22,6 +22,13 @@ interface AssessmentSummary {
   references: string[];
 }
 
+interface SubmissionStatusResult {
+  completed: boolean;
+  completedAt?: Date;
+  instrumentCodes: string[];
+  result?: SubmissionResponseDto['result'];
+}
+
 const ASSESSMENT_DETAILS: Record<
   InstrumentCode,
   { estimatedMinutes: number; references: string[] }
@@ -65,7 +72,7 @@ export class AssessmentsService {
     return listInstrumentMetadata().map((metadata) => this.mapMetadataToSummary(metadata));
   }
 
-  async getSubmissionStatus(openid: string) {
+  async getSubmissionStatus(openid: string): Promise<SubmissionStatusResult> {
     const openidHash = this.participantsRepository.generateOpenIdHash(openid);
     const participant = await this.participantsRepository.findByOpenIdHash(openidHash);
 
@@ -84,10 +91,49 @@ export class AssessmentsService {
       };
     }
 
+    const scoreReport = await this.scoresRepository.findBySubmissionId(submission.id);
+    let resultSummary: SubmissionResponseDto['result'] | undefined;
+
+    if (scoreReport) {
+      resultSummary = {
+        instrumentCode: submission.instrumentCode,
+        instrumentVersion: submission.instrumentVersion,
+        rawScore: scoreReport.rawScore,
+        standardScore: scoreReport.standardScore ?? undefined,
+        severityLevel: scoreReport.severityLevel ?? undefined,
+        dimensionScores: scoreReport.dimensionScores as Record<string, number>,
+        dimensionInterpretations:
+          (scoreReport.interpretations as Record<string, string> | undefined) ?? {},
+        algorithmVersion: scoreReport.algorithmVersion,
+      };
+    } else {
+      try {
+        const computed = scoreInstrument(submission.instrumentCode as InstrumentCode, {
+          instrumentVersion: submission.instrumentVersion,
+          responses: submission.responses as Record<string, number>,
+        });
+
+        resultSummary = {
+          instrumentCode: computed.instrumentCode,
+          instrumentVersion: computed.instrumentVersion,
+          rawScore: computed.rawScore,
+          standardScore: computed.standardScore,
+          severityLevel: computed.severityLevel,
+          dimensionScores: computed.dimensionScores,
+          dimensionInterpretations: computed.dimensionInterpretations,
+          algorithmVersion: computed.algorithmVersion,
+        };
+      } catch {
+        // 如果重新评分失败，则保持已完成状态但不返回即时结果
+        resultSummary = undefined;
+      }
+    }
+
     return {
       completed: true,
       completedAt: submission.submittedAt ?? submission.updatedAt ?? new Date(),
       instrumentCodes: [submission.instrumentCode],
+      result: resultSummary,
     };
   }
 
@@ -140,7 +186,17 @@ export class AssessmentsService {
     const response = new SubmissionResponseDto();
     response.submissionId = submission.id;
     response.submittedAt = submission.submittedAt ?? new Date();
-    response.message = '已收到，正在后台评分';
+    response.message = '评分已完成，以下为各维度的即时解读';
+    response.result = {
+      instrumentCode: scoringResult.instrumentCode,
+      instrumentVersion: scoringResult.instrumentVersion,
+      rawScore: scoringResult.rawScore,
+      standardScore: scoringResult.standardScore,
+      severityLevel: scoringResult.severityLevel,
+      dimensionScores: scoringResult.dimensionScores,
+      dimensionInterpretations: scoringResult.dimensionInterpretations,
+      algorithmVersion: scoringResult.algorithmVersion,
+    };
     return response;
   }
 

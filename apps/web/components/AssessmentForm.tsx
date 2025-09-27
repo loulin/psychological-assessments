@@ -531,6 +531,8 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         throw new Error(message);
       }
 
+      await response.json().catch(() => null);
+
       if (typeof window !== 'undefined') {
         window.localStorage.removeItem(storageKey);
       }
@@ -927,9 +929,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
               <h3 className="font-medium text-white mb-2">基本信息</h3>
               <div className="text-sm text-slate-300 space-y-1">
                 <p>匿名代号：{profile.anonymousCode}</p>
-                <p>
-                  年龄：{profile.age !== null ? `${profile.age} 岁` : '未填写'}
-                </p>
+                <p>年龄：{profile.age !== null ? `${profile.age} 岁` : '未填写'}</p>
                 <p>
                   性别：
                   {profile.gender === 'male'

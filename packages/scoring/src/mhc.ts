@@ -3,6 +3,7 @@ import type { ScoreRequest, ScoreResult, SeverityLevel } from './types';
 import { scoreSAS } from './sas';
 import { scoreSDS } from './sds';
 import { scoreSCL90 } from './scl90';
+import { interpretScore } from './interpretations';
 
 const SECTION_CODES: Array<Exclude<InstrumentCode, 'MHC'>> = ['SAS', 'SDS', 'SCL90'];
 
@@ -150,6 +151,26 @@ export function scoreMHC(request: ScoreRequest): ScoreResult {
 
   const severityLevel = determineSeverity(compositeIndex);
 
+  const dimensionInterpretations: Record<string, string> = interpretScore('MHC', {
+    rawScore: compositeIndex,
+    standardScore: compositeIndex,
+    severityLevel,
+    dimensionScores,
+  });
+
+  const appendPrefixedInterpretations = (
+    prefix: string,
+    interpretations: Record<string, string>
+  ) => {
+    Object.entries(interpretations).forEach(([key, value]) => {
+      dimensionInterpretations[`${prefix}_${key}`] = value;
+    });
+  };
+
+  appendPrefixedInterpretations('sas', sasScore.dimensionInterpretations);
+  appendPrefixedInterpretations('sds', sdsScore.dimensionInterpretations);
+  appendPrefixedInterpretations('scl90', scl90Score.dimensionInterpretations);
+
   return {
     instrumentCode: 'MHC',
     instrumentVersion: request.instrumentVersion ?? compositeConfig.version,
@@ -158,5 +179,6 @@ export function scoreMHC(request: ScoreRequest): ScoreResult {
     dimensionScores,
     severityLevel,
     algorithmVersion: compositeConfig.algorithmVersion,
+    dimensionInterpretations,
   };
 }

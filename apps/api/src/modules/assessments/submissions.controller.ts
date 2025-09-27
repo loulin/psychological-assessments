@@ -1,11 +1,13 @@
 import { Controller, Get, Req, UnauthorizedException } from '@nestjs/common';
 import type { Request } from 'express';
 import { AssessmentsService } from './assessments.service';
+import { SubmissionResponseDto } from './dto/submit-assessment.dto';
 
 interface SubmissionStatusDto {
   completed: boolean;
   completedAt?: Date;
   instrumentCodes: string[];
+  result?: SubmissionResponseDto['result'];
 }
 
 @Controller('submissions')
