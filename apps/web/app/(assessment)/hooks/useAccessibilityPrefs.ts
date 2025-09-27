@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-type AccessibilityState = {
+export type AccessibilityState = {
   textScale: 'normal' | 'large';
   highContrast: boolean;
   crisisShortcut: boolean;
