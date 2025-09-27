@@ -11,6 +11,7 @@ node_modules/
 # Build outputs
 dist/
 exports/
+backups/
 
 # Testing
 test-results/

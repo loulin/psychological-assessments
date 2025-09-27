@@ -9,8 +9,8 @@ services:
       - --replSet
       - rs0
       - --bind_ip_all
-    tmpfs:
-      - /data/db
+    volumes:
+      - ${MONGO_DATA_DIR:-/data/psych-mongo}:/data/db
     ports:
       - "127.0.0.1:47017:27017"
     networks:
@@ -59,8 +59,24 @@ services:
     networks:
       - app
 
+  mongo-backup:
+    image: mongo:6.0
+    container_name: psych-mongo-backup
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    environment:
+      MONGO_BACKUP_URI: ${MONGO_BACKUP_URI:-mongodb://mongo:27017/assessments?replicaSet=rs0}
+      BACKUP_INTERVAL_SECONDS: ${MONGO_BACKUP_INTERVAL_SECONDS:-86400}
+      BACKUP_RETENTION_DAYS: ${MONGO_BACKUP_RETENTION_DAYS:-7}
+      BACKUP_TARGET_DIR: /backups
+    entrypoint: ["bash", "/scripts/run-backup.sh"]
+    volumes:
+      - ${MONGO_BACKUP_DIR:-/data/backup/psych-mongo-backups}:/backups
+      - ./docker/mongo-backup/run-backup.sh:/scripts/run-backup.sh:ro
+    networks:
+      - app
+
 networks:
   app:
     driver: bridge
-
-volumes: {}

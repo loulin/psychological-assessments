@@ -22,6 +22,7 @@ docker compose up -d
 - 所有变量说明与默认值均可在仓库根目录的 `.env.example` 中查阅。
 - 本地运行时推荐复制该文件为 `.env` 或 `.env.local`，仅覆盖当前环境所需的键值。
 - 宿主机执行工具脚本可借助 `.env.local` 或直接在命令前注入临时变量，生产环境需通过密钥管理系统分发敏感配置。
+- 生产部署时请显式设置 `MONGO_DATA_DIR`（例如 `/data/psych-mongo`）与 `MONGO_BACKUP_DIR`（例如 `/data/psych-mongo-backups`），确保挂载到受监控的磁盘并纳入主机备份策略。
 
 ## 4. 例行操作
 ### 4.1 导出 30 天内的评分结果
@@ -51,6 +52,11 @@ pnpm tsx scripts/export_submissions.ts \
 - 前端提交后会立即展示文字解读，同时接口 `POST /assessments/:code/submissions` 的响应中包含相同结构的数据。
 - 运营可通过 `GET /submissions/me`（携带 `wx_openid_token` Cookie）查看最近一次提交的所有维度解读，包含 `dimensionInterpretations` 字段。
 - 导出脚本生成的 CSV/JSON 也新增 `维度解读` 列/字段，便于离线复核。
+
+### 4.5 MongoDB 数据持久化与备份
+- `docker compose` 默认将 Mongo 挂载到 `${MONGO_DATA_DIR}`；生产环境请将该变量指向宿主机的持久路径（如 `/data/psych-mongo`）。目录需具备读写权限并纳入磁盘监控。
+- 备份容器 `mongo-backup` 会按 `${MONGO_BACKUP_INTERVAL_SECONDS}`（默认每日）执行 `mongodump --archive --gzip`，输出至 `${MONGO_BACKUP_DIR}`，并根据 `${MONGO_BACKUP_RETENTION_DAYS}` 自动清理过期备份。默认备份目录可设置为 `/data/backup/psych-mongo-backups`。
+- 手动触发一次备份：`docker compose run --rm mongo-backup bash /scripts/run-backup.sh`；恢复时可通过 `mongorestore --gzip --archive=<file>` 在停机窗口导入数据。
 
 ### 4.2 清理过期数据
 - 自动任务每日 01:00 运行，如需手动触发可执行：
