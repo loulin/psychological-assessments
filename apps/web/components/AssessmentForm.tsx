@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import type { Route } from 'next';
 import {
   useAccessibilityPrefs,
   useApplyAccessibility,
@@ -23,11 +24,13 @@ import type {
   StepKey,
   SubmissionError,
 } from './assessment-form/types';
+import type { SubmissionResponsePayload, SubmissionResultSummary } from '../app/(assessment)/types';
 
 const DEFAULT_PROFILE: ProfileState = {
   anonymousCode: '',
   gender: 'other',
   age: null,
+  contactInfo: '',
 };
 
 const normalizeBase = (value: string) => (value.endsWith('/') ? value.slice(0, -1) : value);
@@ -85,9 +88,16 @@ interface AssessmentFormProps {
   apiBaseUrl: string;
 }
 
+interface SubmissionStatusClientPayload {
+  completed?: boolean;
+  instrumentCodes?: string[];
+  result?: SubmissionResultSummary;
+}
+
 export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) {
   const router = useRouter();
   const storageKey = useMemo(() => `assessment-${instrument.code}`, [instrument.code]);
+  const resultStorageKey = useMemo(() => `${storageKey}:result`, [storageKey]);
   const [currentStep, setCurrentStep] = useState<StepKey>('profile');
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [responses, setResponses] = useState<Record<string, number>>({});
@@ -97,6 +107,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
   const [submissionError, setSubmissionError] = useState<SubmissionError | null>(null);
   const [ageInputValue, setAgeInputValue] = useState('');
   const [ageFieldError, setAgeFieldError] = useState<string | null>(null);
+  const initialRedirectHandledRef = useRef(false);
 
   useApplyAccessibility(prefs);
 
@@ -163,9 +174,102 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     }
   }, [apiBaseUrl]);
 
+  const storeResultLocally = useCallback(
+    (result?: SubmissionResultSummary | null) => {
+      if (typeof window === 'undefined' || !result) {
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(resultStorageKey, JSON.stringify(result));
+      } catch (error) {
+        console.warn('缓存测评结果失败', error);
+      }
+    },
+    [resultStorageKey]
+  );
+
+  const fetchAndCacheLatestResult = useCallback(async () => {
+    if (typeof window === 'undefined') {
+      return false;
+    }
+
+    try {
+      const response = await fetch(`${effectiveApiBase}/submissions/me`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        return false;
+      }
+
+      const statusPayload = (await response.json()) as SubmissionStatusClientPayload;
+      const latestResult = statusPayload?.result;
+      if (
+        latestResult &&
+        latestResult.instrumentCode?.toUpperCase() === instrument.code.toUpperCase()
+      ) {
+        storeResultLocally(latestResult);
+        return true;
+      }
+    } catch (error) {
+      console.warn('获取已存在的测评结果失败', error);
+    }
+
+    return false;
+  }, [effectiveApiBase, instrument.code, storeResultLocally]);
+
+  const clearLocalProgress = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    window.localStorage.removeItem(storageKey);
+  }, [storageKey]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    if (initialRedirectHandledRef.current) {
+      return;
+    }
+
+    initialRedirectHandledRef.current = true;
+
+    const currentUrl = new URL(window.location.href);
+    const shouldReset = currentUrl.searchParams.get('reset') === '1';
+
+    if (shouldReset) {
+      window.localStorage.removeItem(storageKey);
+      window.localStorage.removeItem(resultStorageKey);
+      currentUrl.searchParams.delete('reset');
+
+      const nextQuery = currentUrl.searchParams.toString();
+      const nextUrl = `${currentUrl.pathname}${nextQuery ? `?${nextQuery}` : ''}${currentUrl.hash}`;
+      const targetRoute = (
+        nextUrl && nextUrl.length > 0 ? nextUrl : `/${instrument.code}`
+      ) as Route;
+      router.replace(targetRoute);
+      return;
+    }
+
+    const storedResult = window.localStorage.getItem(resultStorageKey);
+    if (storedResult) {
+      router.replace(`/complete?code=${instrument.code}&session=cache`);
+    }
+  }, [instrument.code, resultStorageKey, router, storageKey]);
+
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     if (typeof window === 'undefined') return;
+
+    if (window.localStorage.getItem(resultStorageKey)) {
+      setHydrated(true);
+      return;
+    }
 
     const nextProfile: ProfileState = { ...DEFAULT_PROFILE };
 
@@ -191,6 +295,11 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
       const maritalStatus = profileCandidate.maritalStatus;
       if (typeof maritalStatus === 'string' && maritalStatus.trim().length > 0) {
         nextProfile.maritalStatus = maritalStatus;
+      }
+
+      const contactInfo = profileCandidate.contactInfo;
+      if (typeof contactInfo === 'string' && contactInfo.trim().length > 0) {
+        nextProfile.contactInfo = contactInfo;
       }
 
       const rawAge = profileCandidate.age;
@@ -264,7 +373,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     );
 
     setHydrated(true);
-  }, [storageKey, instrument.questions.length]);
+  }, [storageKey, instrument.questions.length, resultStorageKey]);
 
   const persistState = useCallback(
     (
@@ -502,6 +611,11 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
     handleProfileChange('maritalStatus', value);
   };
 
+  const handleContactInfoChange = (value?: string) => {
+    const normalized = value?.trim() ?? '';
+    handleProfileChange('contactInfo', normalized);
+  };
+
   const handleTextScaleChange = (value: AccessibilityPrefs['textScale']) => {
     setPrefs({ ...prefs, textScale: value });
   };
@@ -562,23 +676,36 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
         }
       );
 
-      if (response.status === 409) {
-        setSubmissionError({ message: '您已提交过本次测评，请等待后台处理。' });
-        return;
-      }
-
+      let payload: unknown = null;
       if (!response.ok) {
-        const data = await response.json().catch(() => null);
-        const extractedMessages = extractErrorMessages(data?.message ?? data);
+        if (response.status === 409) {
+          const hasResult = await fetchAndCacheLatestResult();
+          clearLocalProgress();
+          if (hasResult) {
+            router.push(`/complete?code=${instrument.code}`);
+            return;
+          }
+
+          throw new Error('已提交过本次测评，请稍后再试');
+        }
+
+        payload = await response.json().catch(() => null);
+        const extractedMessages = extractErrorMessages(
+          (payload as Record<string, unknown>)?.message ?? payload
+        );
         const message =
           extractedMessages.length > 0 ? extractedMessages.join('；') : '提交失败，请稍后再试';
         throw new Error(message);
       }
 
-      await response.json().catch(() => null);
+      payload = payload ?? (await response.json().catch(() => null));
+      const submissionPayload = (payload ?? null) as SubmissionResponsePayload | null;
 
-      if (typeof window !== 'undefined') {
-        window.localStorage.removeItem(storageKey);
+      clearLocalProgress();
+      if (submissionPayload?.result) {
+        storeResultLocally(submissionPayload.result);
+      } else {
+        await fetchAndCacheLatestResult();
       }
 
       router.push(`/complete?code=${instrument.code}`);
@@ -626,6 +753,7 @@ export function AssessmentForm({ instrument, apiBaseUrl }: AssessmentFormProps) 
           onGenderChange={handleGenderChange}
           onEducationChange={handleEducationChange}
           onMaritalStatusChange={handleMaritalStatusChange}
+          onContactInfoChange={handleContactInfoChange}
           onTextScaleChange={handleTextScaleChange}
         />
       )}

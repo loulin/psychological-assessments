@@ -1,3 +1,4 @@
+import React from 'react';
 import uiStyles from '../ui.module.css';
 import type { AccessibilityPrefs, ProfileState } from './types';
 
@@ -12,6 +13,7 @@ interface ProfileStepProps {
   onGenderChange(value: ProfileState['gender']): void;
   onEducationChange(value?: string): void;
   onMaritalStatusChange(value?: string): void;
+  onContactInfoChange(value?: string): void;
   onTextScaleChange(value: AccessibilityPrefs['textScale']): void;
 }
 
@@ -26,6 +28,7 @@ export function ProfileStep({
   onGenderChange,
   onEducationChange,
   onMaritalStatusChange,
+  onContactInfoChange,
   onTextScaleChange,
 }: ProfileStepProps) {
   return (
@@ -119,6 +122,18 @@ export function ProfileStep({
             <option value="离婚">离婚</option>
             <option value="丧偶">丧偶</option>
           </select>
+        </label>
+
+        <label className="block">
+          <span className="text-sm font-medium text-slate-300 mb-2 block">联系方式（选填）</span>
+          <input
+            type="text"
+            value={profile.contactInfo ?? ''}
+            onChange={(event) => onContactInfoChange(event.target.value)}
+            placeholder="手机、微信或邮箱均可"
+            aria-label="联系方式"
+            className={uiStyles.input}
+          />
         </label>
 
         <div className="border-t border-slate-600 pt-6 mt-6">

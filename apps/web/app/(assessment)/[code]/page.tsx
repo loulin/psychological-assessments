@@ -6,6 +6,14 @@ import {
   type InstrumentCode,
 } from '@psych-assessments/scoring';
 import { AssessmentForm } from '../../../components/AssessmentForm';
+import uiStyles from '../../../components/ui.module.css';
+import { fetchSubmissionStatus } from '../submission-status';
+import { ResultInterpretationSection } from '../ResultInterpretationSection';
+import { ResultTipsSection } from '../ResultTipsSection';
+import { ResultActionButtons } from '../ResultActionButtons';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 const normalizeBase = (url: string) => (url.endsWith('/') ? url.slice(0, -1) : url);
 const CLIENT_API_BASE = normalizeBase(
@@ -35,6 +43,48 @@ export default async function AssessmentPage({ params }: { params: { code: strin
   const token = cookies().get('wx_openid_token')?.value;
   if (!token) {
     redirect('/?auth=required');
+  }
+
+  const status = await fetchSubmissionStatus(token);
+  const completedCodes = new Set((status?.instrumentCodes ?? []).map((code) => code.toUpperCase()));
+  const result = status?.result ?? null;
+  const resultMatches = Boolean(result?.instrumentCode?.toUpperCase() === rawCode);
+  const hasResult = Boolean(
+    resultMatches && result && Object.keys(result.dimensionInterpretations).length > 0
+  );
+  const isCompleted = completedCodes.has(rawCode) || resultMatches;
+
+  if (isCompleted) {
+    return (
+      <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 pb-16 pt-10">
+        <header className={uiStyles.card} aria-labelledby="assessment-complete-title">
+          <h1 id="assessment-complete-title" className="text-2xl font-semibold text-white">
+            {hasResult ? `${metadata.name} 评分完成` : `${metadata.name} 作答已提交`}
+          </h1>
+          <p className="mt-2 text-sm text-slate-300 leading-relaxed">
+            {hasResult
+              ? '以下解读基于本次作答实时生成，仅供自我了解与初步筛查。'
+              : '感谢您的参与，我们将尽快完成评分并仅用于匿名统计与专业复核。'}
+          </p>
+        </header>
+
+        <ResultInterpretationSection
+          result={resultMatches ? result : undefined}
+          instrumentCode={metadata.code}
+        />
+
+        <section className={`${uiStyles.card} text-sm text-slate-300`}>
+          <p>
+            当前测评（{metadata.name}
+            ）已完成。如需更新资料或重新测评，可直接使用下方的重新测评按钮，我们会覆盖上一份结果。
+          </p>
+        </section>
+
+        <ResultTipsSection />
+
+        <ResultActionButtons instrumentCode={metadata.code} />
+      </main>
+    );
   }
 
   const config = loadInstrumentConfig(rawCode as InstrumentCode);

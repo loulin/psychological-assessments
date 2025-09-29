@@ -25,6 +25,7 @@ export type ProfileState = {
   age: number | null;
   educationLevel?: string;
   maritalStatus?: string;
+  contactInfo?: string;
 };
 
 export type SubmissionError = {

@@ -9,9 +9,10 @@ const createParticipantSchema = z.object({
   openidHash: z.string().length(64),
   anonymousCode: z.string().min(2).max(32),
   gender: z.enum(['male', 'female', 'other']),
-  age: z.number().int().min(18).max(120),
+  age: z.number().int().min(16).max(120),
   educationLevel: z.string().optional(),
   maritalStatus: z.string().optional(),
+  contactInfo: z.string().max(128).optional(),
   consentVersion: z.string().min(1),
   consentedAt: z.date(),
 });
@@ -40,6 +41,7 @@ export class ParticipantsRepository {
         age: parsed.age,
         educationLevel: parsed.educationLevel,
         maritalStatus: parsed.maritalStatus,
+        contactInfo: parsed.contactInfo,
         consentVersion: parsed.consentVersion,
         consentedAt: parsed.consentedAt,
       },
@@ -56,16 +58,34 @@ export class ParticipantsRepository {
     id: string,
     data: Partial<Omit<CreateParticipantInput, 'openid' | 'openidHash'>>
   ): Promise<ParticipantProfilePayload> {
-    const payload: Prisma.ParticipantProfileUpdateInput = {
-      anonymousCode: data.anonymousCode,
-      gender: data.gender,
-      age: data.age,
-      educationLevel: data.educationLevel,
-      maritalStatus: data.maritalStatus,
-      consentVersion: data.consentVersion,
-      consentedAt: data.consentedAt,
-      updatedAt: new Date(),
-    };
+    const payload: Prisma.ParticipantProfileUpdateInput = {};
+
+    if (data.anonymousCode !== undefined) {
+      payload.anonymousCode = data.anonymousCode;
+    }
+    if (data.gender !== undefined) {
+      payload.gender = data.gender;
+    }
+    if (data.age !== undefined) {
+      payload.age = data.age;
+    }
+    if (data.educationLevel !== undefined) {
+      payload.educationLevel = data.educationLevel;
+    }
+    if (data.maritalStatus !== undefined) {
+      payload.maritalStatus = data.maritalStatus;
+    }
+    if (data.contactInfo !== undefined) {
+      payload.contactInfo = data.contactInfo;
+    }
+    if (data.consentVersion !== undefined) {
+      payload.consentVersion = data.consentVersion;
+    }
+    if (data.consentedAt !== undefined) {
+      payload.consentedAt = data.consentedAt;
+    }
+
+    payload.updatedAt = new Date();
 
     return this.prisma.participantProfile.update({
       where: { id },

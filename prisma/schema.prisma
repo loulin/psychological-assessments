@@ -17,16 +17,17 @@ model ParticipantProfile {
   age                Int
   educationLevel     String?  @map("education_level")
   maritalStatus      String?  @map("marital_status")
+  contactInfo        String?  @map("contact_info")
   consentVersion     String   @map("consent_version")
   consentedAt        DateTime @map("consented_at")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
-  submission         AssessmentSubmission?
+  submissions        AssessmentSubmission[] @relation("ParticipantSubmissions")
 }
 
 model AssessmentSubmission {
   id                String    @id @default(auto()) @map("_id") @db.ObjectId
-  participantId     String    @unique @map("participant_id") @db.ObjectId
+  participantId     String    @map("participant_id") @db.ObjectId
   instrumentCode    String    @map("instrument_code")
   instrumentVersion String    @map("instrument_version")
   responses         Json
@@ -37,8 +38,9 @@ model AssessmentSubmission {
   deletedAt         DateTime? @map("deleted_at")
   createdAt         DateTime  @default(now()) @map("created_at")
   updatedAt         DateTime  @updatedAt @map("updated_at")
-  participant       ParticipantProfile @relation(fields: [participantId], references: [id])
+  participant       ParticipantProfile @relation("ParticipantSubmissions", fields: [participantId], references: [id])
   scoreReport       ScoreReport?
+  @@unique([participantId, instrumentCode], map: "uk_submission_participant_instrument")
 }
 
 model ScoreReport {

@@ -20,7 +20,7 @@ type CreateSubmissionInput = z.infer<typeof createSubmissionSchema>;
 type SubmissionPayload = Prisma.AssessmentSubmissionGetPayload<{
   include: {
     participant: false;
-    scoreReport: boolean;
+    scoreReport: true;
   };
 }>;
 
@@ -31,16 +31,21 @@ export class SubmissionsRepository {
   async createSubmission(input: CreateSubmissionInput): Promise<SubmissionPayload> {
     const payload = createSubmissionSchema.parse(input);
 
+    const jsonResponses: Prisma.InputJsonValue = payload.responses as Prisma.InputJsonValue;
+    const jsonMetadata: Prisma.InputJsonValue | undefined = payload.metadata
+      ? (payload.metadata as Prisma.InputJsonValue)
+      : undefined;
+
     return this.prisma.assessmentSubmission.create({
       data: {
         participantId: payload.participantId,
         instrumentCode: payload.instrumentCode,
         instrumentVersion: payload.instrumentVersion,
-        responses: payload.responses,
+        responses: jsonResponses,
         startedAt: payload.startedAt ?? new Date(),
         submittedAt: payload.submittedAt,
         deliveryChannel: payload.deliveryChannel ?? 'wechat_h5',
-        metadata: payload.metadata,
+        metadata: jsonMetadata,
       },
       include: {
         scoreReport: true,
@@ -48,9 +53,57 @@ export class SubmissionsRepository {
     });
   }
 
-  async findByParticipantId(participantId: string): Promise<SubmissionPayload | null> {
+  async findByParticipantAndInstrument(
+    participantId: string,
+    instrumentCode: string
+  ): Promise<SubmissionPayload | null> {
     return this.prisma.assessmentSubmission.findUnique({
-      where: { participantId },
+      where: {
+        participantId_instrumentCode: {
+          participantId,
+          instrumentCode,
+        },
+      },
+      include: {
+        scoreReport: true,
+      },
+    });
+  }
+
+  async findActiveByParticipant(participantId: string): Promise<SubmissionPayload[]> {
+    return this.prisma.assessmentSubmission.findMany({
+      where: {
+        participantId,
+        deletedAt: null,
+      },
+      include: {
+        scoreReport: true,
+      },
+    });
+  }
+
+  async updateSubmission(
+    id: string,
+    data: {
+      instrumentVersion: string;
+      responses: Record<string, number>;
+      metadata?: Record<string, unknown>;
+    }
+  ): Promise<SubmissionPayload> {
+    const jsonResponses: Prisma.InputJsonValue = data.responses as Prisma.InputJsonValue;
+    const jsonMetadata: Prisma.InputJsonValue | undefined = data.metadata
+      ? (data.metadata as Prisma.InputJsonValue)
+      : undefined;
+
+    return this.prisma.assessmentSubmission.update({
+      where: { id },
+      data: {
+        instrumentVersion: data.instrumentVersion,
+        responses: jsonResponses,
+        metadata: jsonMetadata,
+        submittedAt: new Date(),
+        deletedAt: null,
+      },
       include: {
         scoreReport: true,
       },

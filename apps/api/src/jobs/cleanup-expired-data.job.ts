@@ -82,12 +82,19 @@ export class CleanupExpiredDataJob {
         },
       },
       include: {
-        submission: true,
+        submissions: {
+          where: {
+            deletedAt: null,
+          },
+          select: {
+            id: true,
+          },
+        },
       },
     });
 
     const removable = participants
-      .filter((participant) => participant.submission?.deletedAt)
+      .filter((participant) => participant.submissions.length === 0)
       .map((participant) => participant.id);
 
     if (removable.length === 0) return;

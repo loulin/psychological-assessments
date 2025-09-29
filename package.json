@@ -6,12 +6,18 @@
   "scripts": {
     "nx": "node scripts/run-nx.cjs",
     "start": "nx serve",
-    "test": "nx test",
-    "lint": "node scripts/run-lint.cjs",
+    "test": "node scripts/run-nx.cjs run-many --target=test --all",
+    "lint": "node scripts/run-lint.cjs --fix",
     "build": "nx build",
+    "quality-check": "pnpm run lint && pnpm run typecheck:all",
     "typecheck": "pnpm exec tsc -b",
     "typecheck:tests": "pnpm exec tsc --project apps/api/tsconfig.spec.json --noEmit",
-    "typecheck:all": "pnpm run typecheck && pnpm run typecheck:tests"
+    "typecheck:all": "pnpm run typecheck && pnpm run typecheck:tests",
+    "docker:dev": "docker compose up -d",
+    "docker:stop": "docker compose down",
+    "docker:restart": "docker compose down && docker compose up -d",
+    "docker:logs": "docker compose logs -f --tail=300 api",
+    "export:submissions": "docker compose exec api pnpm tsx scripts/export_submissions.ts --output-dir ./exports"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.20",

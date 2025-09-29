@@ -1,3 +1,4 @@
+import React from 'react';
 import uiStyles from '../ui.module.css';
 import type { ProfileState } from './types';
 

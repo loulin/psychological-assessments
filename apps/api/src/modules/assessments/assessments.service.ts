@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, UnprocessableEntityException } from '@nestjs/common';
+import { Injectable, UnprocessableEntityException } from '@nestjs/common';
 import {
   listInstrumentMetadata,
   scoreInstrument,
@@ -83,13 +83,21 @@ export class AssessmentsService {
       };
     }
 
-    const submission = await this.submissionsRepository.findByParticipantId(participant.id);
-    if (!submission || submission.deletedAt) {
+    const submissions = await this.submissionsRepository.findActiveByParticipant(participant.id);
+
+    if (submissions.length === 0) {
       return {
         completed: false,
         instrumentCodes: [] as string[],
       };
     }
+
+    const submission = submissions.reduce((latest, current) => {
+      if (!latest) return current;
+      const latestTime = latest.submittedAt ?? latest.updatedAt ?? new Date(0);
+      const currentTime = current.submittedAt ?? current.updatedAt ?? new Date(0);
+      return currentTime > latestTime ? current : latest;
+    });
 
     const scoreReport = await this.scoresRepository.findBySubmissionId(submission.id);
     let resultSummary: SubmissionResponseDto['result'] | undefined;
@@ -132,7 +140,7 @@ export class AssessmentsService {
     return {
       completed: true,
       completedAt: submission.submittedAt ?? submission.updatedAt ?? new Date(),
-      instrumentCodes: [submission.instrumentCode],
+      instrumentCodes: submissions.map((item) => item.instrumentCode),
       result: resultSummary,
     };
   }
@@ -147,10 +155,10 @@ export class AssessmentsService {
 
     const participant = await this.ensureParticipantRecord(openid, openidHash, payload);
 
-    const existingSubmission = await this.submissionsRepository.findByParticipantId(participant.id);
-    if (existingSubmission && !existingSubmission.deletedAt) {
-      throw new ConflictException('您已提交过本次测评，请耐心等待结果');
-    }
+    const existingSubmission = await this.submissionsRepository.findByParticipantAndInstrument(
+      participant.id,
+      instrumentCode
+    );
 
     let scoringResult;
     try {
@@ -162,17 +170,35 @@ export class AssessmentsService {
       throw new UnprocessableEntityException(`评分失败: ${(error as Error).message}`);
     }
 
-    const submission = await this.submissionsRepository.createSubmission({
-      participantId: participant.id,
-      instrumentCode,
-      instrumentVersion: scoringResult.instrumentVersion,
-      responses: payload.responses,
-      submittedAt: new Date(),
-      deliveryChannel: 'wechat_h5',
-      metadata: {
-        profile: payload.profile,
-      },
-    });
+    const metadata = {
+      profile: payload.profile,
+    };
+
+    let submission;
+
+    if (existingSubmission && !existingSubmission.deletedAt) {
+      submission = await this.submissionsRepository.updateSubmission(existingSubmission.id, {
+        instrumentVersion: scoringResult.instrumentVersion,
+        responses: payload.responses,
+        metadata,
+      });
+    } else if (existingSubmission && existingSubmission.deletedAt) {
+      submission = await this.submissionsRepository.updateSubmission(existingSubmission.id, {
+        instrumentVersion: scoringResult.instrumentVersion,
+        responses: payload.responses,
+        metadata,
+      });
+    } else {
+      submission = await this.submissionsRepository.createSubmission({
+        participantId: participant.id,
+        instrumentCode,
+        instrumentVersion: scoringResult.instrumentVersion,
+        responses: payload.responses,
+        submittedAt: new Date(),
+        deliveryChannel: 'wechat_h5',
+        metadata,
+      });
+    }
 
     await this.scoresRepository.upsertScoreFromResult(submission.id, scoringResult);
     this.eventsLogger.logScore({
@@ -207,7 +233,16 @@ export class AssessmentsService {
   ) {
     const existing = await this.participantsRepository.findByOpenIdHash(openidHash);
     if (existing) {
-      return existing;
+      const updated = await this.participantsRepository.updateParticipant(existing.id, {
+        anonymousCode: payload.profile.anonymousCode,
+        gender: payload.profile.gender,
+        age: payload.profile.age,
+        educationLevel: payload.profile.educationLevel,
+        maritalStatus: payload.profile.maritalStatus,
+        contactInfo: payload.profile.contactInfo,
+      });
+
+      return updated;
     }
 
     const participant = await this.participantsRepository.createParticipant({
@@ -218,6 +253,7 @@ export class AssessmentsService {
       age: payload.profile.age,
       educationLevel: payload.profile.educationLevel,
       maritalStatus: payload.profile.maritalStatus,
+      contactInfo: payload.profile.contactInfo,
       consentVersion: 'v1.0',
       consentedAt: new Date(),
     });
@@ -242,5 +278,24 @@ export class AssessmentsService {
       estimatedMinutes: detail?.estimatedMinutes ?? 10,
       references: detail?.references ?? [],
     };
+  }
+
+  async resetSubmission(instrumentCode: InstrumentCode, openid: string): Promise<void> {
+    const openidHash = this.participantsRepository.generateOpenIdHash(openid);
+    const participant = await this.participantsRepository.findByOpenIdHash(openidHash);
+
+    if (!participant) {
+      return;
+    }
+
+    const existingSubmission = await this.submissionsRepository.findByParticipantAndInstrument(
+      participant.id,
+      instrumentCode
+    );
+    if (!existingSubmission || existingSubmission.deletedAt) {
+      return;
+    }
+
+    await this.submissionsRepository.markDeleted(existingSubmission.id);
   }
 }

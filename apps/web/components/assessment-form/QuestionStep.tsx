@@ -1,3 +1,4 @@
+import React from 'react';
 import assessmentStyles from '../AssessmentForm.module.css';
 import uiStyles from '../ui.module.css';
 import type { Question, QuestionOptionInfo } from './types';
@@ -128,6 +129,7 @@ export function QuestionStep({
             className={`${uiStyles.buttonPrimary} flex-1 ${
               !isCurrentQuestionAnswered ? 'opacity-50' : ''
             }`}
+            disabled={!isCurrentQuestionAnswered}
             aria-disabled={!isCurrentQuestionAnswered}
           >
             下一步
@@ -139,6 +141,7 @@ export function QuestionStep({
             className={`${uiStyles.buttonPrimary} flex-1 ${
               answeredCount < totalQuestions ? 'opacity-50' : ''
             }`}
+            disabled={answeredCount < totalQuestions}
             aria-disabled={answeredCount < totalQuestions}
           >
             下一步：确认

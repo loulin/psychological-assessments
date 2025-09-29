@@ -1,5 +1,6 @@
 'use client';
 
+import React from 'react';
 import resources from '../app/(assessment)/crisis-resources.json';
 import styles from './CrisisBanner.module.css';
 

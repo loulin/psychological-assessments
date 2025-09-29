@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, beforeEach, afterEach, test, vi } from 'vitest';
 import { AssessmentForm } from '../AssessmentForm';
 
@@ -37,6 +37,7 @@ describe('AssessmentForm', () => {
   });
 
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -49,29 +50,26 @@ describe('AssessmentForm', () => {
     });
   };
 
-  const proceedToReviewWithoutAnswers = () => {
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
-    fireEvent.click(screen.getByRole('button', { name: '下一步：确认' }));
-  };
-
   test('未完成题目时阻止提交并提示', async () => {
     window.fetch = vi.fn();
 
     render(<AssessmentForm instrument={instrument} apiBaseUrl={apiBaseUrl} />);
 
     fillRequiredProfile();
-    proceedToReviewWithoutAnswers();
+    fireEvent.click(screen.getByRole('button', { name: '下一步' }));
 
-    const submitButton = screen.getByRole('button', { name: '确认提交' });
-    expect(submitButton).toBeDisabled();
-    expect(screen.getByText(/还有 2 题未完成/)).toBeInTheDocument();
+    expect(await screen.findByText('题目 1')).toBeInTheDocument();
 
-    fireEvent.click(submitButton);
+    const nextButton = screen.getByRole('button', { name: '下一步' });
+    expect(nextButton).toBeDisabled();
+
+    fireEvent.click(nextButton);
+
+    expect(screen.queryByRole('button', { name: '下一步：确认' })).not.toBeInTheDocument();
     expect(window.fetch).not.toHaveBeenCalled();
   });
 
-  test('重复提交返回 409 时提示用户', async () => {
+  test('重复提交返回 409 时引导查看结果', async () => {
     window.localStorage.setItem(
       'assessment-TEST',
       JSON.stringify({
@@ -87,14 +85,40 @@ describe('AssessmentForm', () => {
 
     window.fetch = vi
       .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 409, statusText: 'Conflict' }));
+      .mockResolvedValueOnce(new Response(null, { status: 409, statusText: 'Conflict' }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            completed: true,
+            instrumentCodes: ['TEST'],
+            result: {
+              instrumentCode: 'TEST',
+              instrumentVersion: 'v1',
+              rawScore: 42,
+              standardScore: 55,
+              severityLevel: 'normal',
+              dimensionScores: { total: 42 },
+              dimensionInterpretations: { total: '样例解读' },
+              algorithmVersion: 'TEST_V1',
+            },
+          }),
+          {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }
+        )
+      );
 
     render(<AssessmentForm instrument={instrument} apiBaseUrl={apiBaseUrl} />);
 
     fireEvent.click(screen.getByRole('button', { name: '确认提交' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('您已提交过本次测评');
-    expect(window.fetch).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(routerPush).toHaveBeenCalledWith('/complete?code=TEST');
+    });
+    expect(window.localStorage.getItem('assessment-TEST')).toBeNull();
+    expect(window.localStorage.getItem('assessment-TEST:result')).not.toBeNull();
+    expect(window.fetch).toHaveBeenCalledTimes(2);
   });
 
   test('提交成功后清除缓存并跳转完成页面', async () => {
@@ -117,6 +141,16 @@ describe('AssessmentForm', () => {
           submissionId: 'submission-123',
           submittedAt: new Date().toISOString(),
           message: '已收到，正在后台评分',
+          result: {
+            instrumentCode: 'TEST',
+            instrumentVersion: 'v1',
+            rawScore: 30,
+            standardScore: 50,
+            severityLevel: 'normal',
+            dimensionScores: { total: 30 },
+            dimensionInterpretations: { total: '示例解读' },
+            algorithmVersion: 'TEST_V1',
+          },
         }),
         {
           status: 201,
@@ -133,5 +167,6 @@ describe('AssessmentForm', () => {
       expect(routerPush).toHaveBeenCalledWith('/complete?code=TEST');
     });
     expect(window.localStorage.getItem('assessment-TEST')).toBeNull();
+    expect(window.localStorage.getItem('assessment-TEST:result')).not.toBeNull();
   });
 });

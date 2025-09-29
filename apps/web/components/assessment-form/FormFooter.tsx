@@ -1,3 +1,4 @@
+import React from 'react';
 import uiStyles from '../ui.module.css';
 import type { StepKey } from './types';
 

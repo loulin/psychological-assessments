@@ -1,3 +1,4 @@
+import React from 'react';
 import assessmentStyles from '../AssessmentForm.module.css';
 import uiStyles from '../ui.module.css';
 import type { StepKey } from './types';

@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Param, Post, Req, UnauthorizedException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Req,
+  UnauthorizedException,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { z } from 'zod';
 import { AssessmentsService } from './assessments.service';
@@ -37,5 +47,17 @@ export class AssessmentsController {
 
     const code = instrumentCodeSchema.parse(codeParam.toUpperCase());
     return this.assessmentsService.submitAssessment(code, token, body);
+  }
+
+  @Delete(':code/submissions/me')
+  @HttpCode(204)
+  async resetAssessment(@Param('code') codeParam: string, @Req() req: Request): Promise<void> {
+    const token = req.cookies?.wx_openid_token ?? req.headers['x-wx-openid'];
+    if (!token || typeof token !== 'string') {
+      throw new UnauthorizedException('静默登录失效或未授权');
+    }
+
+    const code = instrumentCodeSchema.parse(codeParam.toUpperCase());
+    await this.assessmentsService.resetSubmission(code, token);
   }
 }
